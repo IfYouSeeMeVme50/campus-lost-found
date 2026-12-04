@@ -6,21 +6,22 @@
 
 | 层 | 选型 |
 |---|---|
-| 后端 | Python 3.11 + FastAPI + SQLAlchemy 2.0 + Alembic |
-| 数据库 | MySQL 8（本地/正式环境）；SQLite（Render 演示环境） |
+| 后端 | Java 17 + Spring Boot 3 + MyBatis-Plus + Spring Security + JWT |
+| 数据库 | TiDB Cloud Serverless（云，MySQL 兼容）；MySQL 8（本地） |
+| 图片存储 | Cloudinary（云）；本地 uploads（验收） |
 | Web | Vue 3 + Vite + TypeScript + Element Plus + ECharts |
 | 移动端 | uni-app（Vue3 + TypeScript）→ 微信小程序 + H5 |
-| 部署 | Docker Compose + Caddy；GitHub Actions |
-| 文档 | Swagger/OpenAPI + Mermaid ER 图 |
+| 部署 | Render 免费实例（预览）+ Docker Compose（验收）；GitHub Actions |
+| 文档 | springdoc-openapi + Mermaid ER 图 |
 
 ## 目录结构（规划）
 
 ```
 campus-lost-found/
-├─ backend/            FastAPI + SQLAlchemy + Alembic
+├─ backend/            Spring Boot 3 + MyBatis-Plus + Flyway
 ├─ web/                Vue3 + Element Plus（学生 Web + 管理端）
 ├─ miniapp/            uni-app（微信小程序 + H5）
-├─ deploy/             docker-compose.yml、Caddyfile、备份脚本
+├─ deploy/             docker-compose.yml、Nginx 配置、备份脚本
 ├─ docs/               技术方案、学院模板、ER 图、接口与实验数据
 └─ .github/workflows/  CI / 部署流水线
 ```
@@ -35,9 +36,9 @@ campus-lost-found/
 
 ## 当前状态
 
-- 2026-12-04：仓库初始化，学院模板与需求归档；开题报告撰写中。
-- 下一步：确定精简后的数据表清单，初始化后端与前端骨架。
+- 2026-12-04：技术选型定稿（Spring Boot + TiDB Cloud + Cloudinary + uni-app）；仓库初始化，学院模板归档。
+- 下一步：开题报告框架、ER 图、后端与前端骨架。
 
 ## 说明
 
-本仓库为私有仓库，不提交 `.env`、密钥、服务器密码、数据库备份等敏感内容。
+本仓库为私有仓库，不提交 `.env`、密钥、数据库密码、Cloudinary 密钥、服务器密码等敏感内容。
