@@ -1,44 +1,145 @@
-# 校园失物招领系统（本科毕业设计）
+# 拾光 · 校园失物招领系统
 
-基于图像特征与时空信息融合的校园失物招领平台。Web 端 + 微信小程序/H5 双端运行，覆盖失物发布、拾得登记、分类检索、智能匹配、双向推荐、私密线索验证、认领审核、交付预约、争议与举报处理等流程。
+基于**图像特征与时空信息融合**的校园失物招领平台，Web 端 + 微信小程序 / H5 双端运行。覆盖失物发布、拾得登记、分类检索、双向智能匹配、私密线索验证、认领审核、交付预约、交接确认、私信通知、举报与争议处理。
+
+- 仓库：<https://github.com/IfYouSeeMeVme50/campus-lost-found>
+- 开发进度：网站 `/progress` 页面，或直接查看 [进度看板](docs/进度看板.md)
+- 项目管理：[项目计划书](docs/项目计划.md) · [技术方案](docs/技术方案.md)
+
+## 当前进度（2026-12-05）
+
+**总体完成度 65%**，开题目标 70%（2026-12-26）。已具备：
+
+- 可运行全栈框架：Spring Boot 3 + MyBatis-Plus + JWT + H2/MySQL
+- 17 张数据表与演示数据（管理员、学生、失物/拾得样本、匹配结果、认领申请）
+- 核心 API：认证、物品发布/检索、图像上传、时空筛选、多因素匹配、认领审核、预约交接、消息通知、举报争议、后台统计
+- Web 端：首页数据看板、失物/拾得列表、详情与匹配解释、发布、个人中心、消息、管理后台、进度看板
+- 移动端：uni-app（Vue3）页面骨架，可构建 H5 与微信小程序
+- 部署：Docker Compose、Render、GitHub Actions、Windows 一键拉取脚本
 
 ## 技术栈
 
 | 层 | 选型 |
 |---|---|
-| 后端 | Java 17 + Spring Boot 3 + MyBatis-Plus + Spring Security + JWT |
-| 数据库 | TiDB Cloud Serverless（云，MySQL 兼容）；MySQL 8（本地） |
-| 图片存储 | Cloudinary（云）；本地 uploads（验收） |
+| 后端 | Java 17 + Spring Boot 3.4 + MyBatis-Plus + Spring Security + JWT |
+| 数据库 | MySQL 8（本地 Docker / 验收）；TiDB Cloud Serverless（云预览） |
+| 图片存储 | 本地 `uploads/`（当前）；Cloudinary（云预览，预留） |
 | Web | Vue 3 + Vite + TypeScript + Element Plus + ECharts |
-| 移动端 | uni-app（Vue3 + TypeScript）→ 微信小程序 + H5 |
-| 部署 | Render 免费实例（预览）+ Docker Compose（验收）；GitHub Actions |
-| 文档 | springdoc-openapi + Mermaid ER 图 |
+| 移动端 | uni-app（Vue3）→ 微信小程序 + H5 |
+| 部署 | Render（公网预览）+ Docker Compose（离线验收）+ GitHub Actions |
 
-## 目录结构（规划）
+## 目录结构
 
 ```
 campus-lost-found/
-├─ backend/            Spring Boot 3 + MyBatis-Plus + Flyway
-├─ web/                Vue3 + Element Plus（学生 Web + 管理端）
-├─ miniapp/            uni-app（微信小程序 + H5）
-├─ deploy/             docker-compose.yml、Nginx 配置、备份脚本
-├─ docs/               技术方案、学院模板、ER 图、接口与实验数据
-└─ .github/workflows/  CI / 部署流水线
+├─ backend/            Spring Boot 3 后端（17 表、JWT、匹配算法）
+├─ web/                Vue3 学生端 + 管理端 + 进度看板
+├─ miniapp/            uni-app 微信小程序 / H5
+├─ deploy/             docker-compose.yml
+├─ scripts/            pull.ps1 / start.ps1 / pull.sh
+├─ docs/               项目计划、技术方案、进度看板、学院模板
+├─ .github/workflows/  CI 构建
+└─ render.yaml         Render 预览部署
 ```
+
+## 快速开始（开发模式）
+
+### 1. 后端
+
+```bash
+cd backend
+# 默认 dev 使用 H2 内存库，无需安装数据库
+mvn spring-boot:run
+# API: http://localhost:8080
+# Swagger: http://localhost:8080/swagger-ui.html
+```
+
+### 2. Web
+
+```bash
+cd web
+npm install
+npm run dev
+# 访问 http://localhost:5173（已配置 /api 代理到 8080）
+```
+
+### 3. 小程序 / H5
+
+```bash
+cd miniapp
+npm install
+npm run dev:h5          # H5 预览
+npm run build:h5        # 构建 H5
+npm run build:mp-weixin # 构建微信小程序，产物 dist/build/mp-weixin
+```
+
+微信小程序：用微信开发者工具导入 `miniapp/dist/build/mp-weixin`，关闭“合法域名校验”即可本地调试。
+
+## 演示账号
+
+| 角色 | 用户名 | 密码 |
+|---|---|---|
+| 管理员 | `admin` | `admin123` |
+| 学生（李同学） | `20230001` | `123456` |
+| 学生（王同学） | `20230002` | `123456` |
+
+启动时自动初始化 8 个分类、7 个校园地点、2 条失物、2 条拾得、匹配结果、一条待审核认领申请与验证问题。
+
+## Docker 一键部署（验收环境）
+
+```bash
+cp .env.example .env
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+| 服务 | 地址 |
+|---|---|
+| Web（学生端 / 管理端） | <http://localhost:8081> |
+| 后端 API / Swagger | <http://localhost:8080/swagger-ui.html> |
+| 小程序 H5 | <http://localhost:8082> |
+| MySQL | localhost:3306 |
+
+Windows 可直接运行 `scripts/start.ps1`。
+
+## Render 公网预览
+
+1. Render 连接本仓库，读取根目录 `render.yaml`。
+2. 在 `campus-lost-found-api` 服务填写 TiDB Cloud 的 `DB_URL`、`DB_USER`、`DB_PASSWORD`。
+3. 在 `campus-lost-found-web` 服务填写 `VITE_API_BASE`（后端公网地址 + `/api`）。
+4. 免费实例会休眠，**系统验收以本地 Docker 为准**。
+
+## 进度更新机制（可视化）
+
+- 唯一数据源：`web/public/progress.json`
+- 页面：`/progress`（总体环形图、阶段进度、14 个模块进度条、里程碑、趋势、更新记录）
+- 仓库内 Markdown：[docs/进度看板.md](docs/进度看板.md)
+- 每轮编程结束由 AI 更新 JSON 与 Markdown，并随代码提交推送；异地 `git pull` 后刷新页面即可看到最新进度。
+
+## 异地协作（本地部署目录）
+
+Windows 本地文件夹：`C:\Users\he\Saved Games\毕设`
+
+```powershell
+# 首次
+git clone https://github.com/IfYouSeeMeVme50/campus-lost-found.git "C:\Users\he\Saved Games\毕设"
+# 后续更新
+powershell -ExecutionPolicy Bypass -File "C:\Users\he\Saved Games\毕设\scripts\pull.ps1"
+```
+
+每次 AI 编程结束都会 `commit + push`，保证拉取即最新。
+
+## 已知边界
+
+- 校园身份认证为模拟实现（提交 + 管理员审核），不接入真实统一认证。
+- 图像匹配当前使用中性占位，pHash 与颜色直方图在下一轮补齐。
+- 小程序演示以 H5 + 微信开发者工具模拟器为主，不做真机联网与域名备案。
+- 私信为 REST 轮询，不使用 WebSocket，适配免费实例。
 
 ## 文档
 
+- [项目计划书](docs/项目计划.md)
 - [技术方案](docs/技术方案.md)
-- [学院模板与关键要求](docs/templates/README.md)
-- [开题报告模板](docs/templates/01_开题报告模板.doc)
-- [任务书模板](docs/templates/02_任务书模板.doc)
-- [正文模板](docs/templates/04_正文模板.docx)
+- [进度看板](docs/进度看板.md)
+- [学院模板与要求](docs/templates/README.md)
 
-## 当前状态
-
-- 2026-12-04：技术选型定稿（Spring Boot + TiDB Cloud + Cloudinary + uni-app）；仓库初始化，学院模板归档。
-- 下一步：开题报告框架、ER 图、后端与前端骨架。
-
-## 说明
-
-本仓库为私有仓库，不提交 `.env`、密钥、数据库密码、Cloudinary 密钥、服务器密码等敏感内容。
+> 本仓库为私有仓库，不提交 `.env`、数据库密码、JWT 密钥等敏感信息。

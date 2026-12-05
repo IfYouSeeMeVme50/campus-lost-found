@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/lostfound?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USER:lostfound}
+    password: ${DB_PASSWORD:lostfound}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1

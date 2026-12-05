@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: campus-lost-found-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: UPLOAD_DIR
+        value: /tmp/uploads
+
+  - type: web
+    name: campus-lost-found-web
+    runtime: static
+    plan: free
+    buildCommand: cd web && npm ci --no-audit --no-fund && npm run build
+    staticPublishPath: ./web/dist
+    envVars:
+      - key: VITE_API_BASE
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

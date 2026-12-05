@@ -1,0 +1,205 @@
+-- 校园失物招领系统 · 兼容 H2(MySQL 模式) 与 MySQL 8 的初始化脚本
+-- 说明：使用 CREATE TABLE IF NOT EXISTS，可重复执行；关系为逻辑外键，便于演示与迁移。
+
+CREATE TABLE IF NOT EXISTS users (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(100) NOT NULL,
+    nickname VARCHAR(50),
+    avatar VARCHAR(255),
+    role VARCHAR(20) NOT NULL DEFAULT 'STUDENT',
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS campus_verifications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    student_no VARCHAR(30) NOT NULL,
+    real_name VARCHAR(50),
+    college VARCHAR(100),
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    remark VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    parent_id BIGINT DEFAULT 0,
+    icon VARCHAR(50),
+    sort_order INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS locations (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    building VARCHAR(80),
+    latitude DOUBLE,
+    longitude DOUBLE,
+    campus VARCHAR(80),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS lost_items (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    category_id BIGINT,
+    location_id BIGINT,
+    title VARCHAR(120) NOT NULL,
+    description TEXT,
+    lost_time TIMESTAMP,
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    contact VARCHAR(120),
+    cover_url VARCHAR(255),
+    view_count INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS found_items (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    category_id BIGINT,
+    location_id BIGINT,
+    title VARCHAR(120) NOT NULL,
+    description TEXT,
+    found_time TIMESTAMP,
+    storage_place VARCHAR(120),
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    contact VARCHAR(120),
+    cover_url VARCHAR(255),
+    view_count INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS item_images (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    item_type VARCHAR(10) NOT NULL,
+    item_id BIGINT NOT NULL,
+    url VARCHAR(255) NOT NULL,
+    phash VARCHAR(64),
+    color_feature VARCHAR(255),
+    sort_order INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS match_results (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    lost_item_id BIGINT NOT NULL,
+    found_item_id BIGINT NOT NULL,
+    score DOUBLE NOT NULL DEFAULT 0,
+    category_score DOUBLE DEFAULT 0,
+    text_score DOUBLE DEFAULT 0,
+    image_score DOUBLE DEFAULT 0,
+    time_score DOUBLE DEFAULT 0,
+    geo_score DOUBLE DEFAULT 0,
+    detail_json TEXT,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS verification_questions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    item_type VARCHAR(10) NOT NULL,
+    item_id BIGINT NOT NULL,
+    question VARCHAR(255) NOT NULL,
+    answer_hash VARCHAR(100) NOT NULL,
+    max_attempts INT DEFAULT 3,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS claims (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    lost_item_id BIGINT,
+    found_item_id BIGINT NOT NULL,
+    claimant_id BIGINT NOT NULL,
+    match_id BIGINT,
+    message VARCHAR(500),
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS claim_reviews (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    claim_id BIGINT NOT NULL,
+    reviewer_id BIGINT NOT NULL,
+    result VARCHAR(20) NOT NULL,
+    comment VARCHAR(500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS appointments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    claim_id BIGINT NOT NULL,
+    location_id BIGINT,
+    appoint_time TIMESTAMP,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    remark VARCHAR(255),
+    handover_code VARCHAR(12),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS handovers (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    appointment_id BIGINT NOT NULL,
+    handover_code VARCHAR(12),
+    confirmed_by_loser BOOLEAN NOT NULL DEFAULT FALSE,
+    confirmed_by_finder BOOLEAN NOT NULL DEFAULT FALSE,
+    handover_time TIMESTAMP,
+    status VARCHAR(20) NOT NULL DEFAULT 'CONFIRMED',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS disputes (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    claim_id BIGINT NOT NULL,
+    initiator_id BIGINT NOT NULL,
+    reason VARCHAR(500),
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    result VARCHAR(500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS reports (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    reporter_id BIGINT NOT NULL,
+    item_type VARCHAR(10) NOT NULL,
+    item_id BIGINT NOT NULL,
+    reason VARCHAR(100),
+    detail VARCHAR(500),
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    handler_id BIGINT,
+    handle_remark VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    conversation_key VARCHAR(50) NOT NULL,
+    from_user_id BIGINT NOT NULL,
+    to_user_id BIGINT NOT NULL,
+    content VARCHAR(1000) NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    type VARCHAR(30),
+    title VARCHAR(120),
+    content VARCHAR(500),
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    related_id BIGINT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

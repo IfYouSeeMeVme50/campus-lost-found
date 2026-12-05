@@ -1,0 +1,152 @@
+{
+  "project": "校园失物招领系统",
+  "repo": "https://github.com/IfYouSeeMeVme50/campus-lost-found",
+  "updatedAt": "2026-12-05T21:30:00+08:00",
+  "overall": 65,
+  "target": 70,
+  "deadline": "2026-12-26",
+  "phases": [
+    { "id": "P0", "name": "需求与方案设计", "percent": 85, "weight": 10 },
+    { "id": "P1", "name": "后端核心框架", "percent": 78, "weight": 30 },
+    { "id": "P2", "name": "Web 前端", "percent": 72, "weight": 20 },
+    { "id": "P3", "name": "小程序 / H5 移动端", "percent": 45, "weight": 10 },
+    { "id": "P4", "name": "匹配算法", "percent": 60, "weight": 15 },
+    { "id": "P5", "name": "部署与协作", "percent": 80, "weight": 10 },
+    { "id": "P6", "name": "测试与文档", "percent": 45, "weight": 5 }
+  ],
+  "modules": [
+    {
+      "id": "M01",
+      "name": "校园身份核验与权限",
+      "weight": 8,
+      "percent": 75,
+      "status": "进行中",
+      "note": "注册/登录/JWT/角色权限已通；学号认证提交与后台审核已实现，待补模拟统一认证细节"
+    },
+    {
+      "id": "M02",
+      "name": "失物信息发布",
+      "weight": 8,
+      "percent": 90,
+      "status": "进行中",
+      "note": "发布/编辑/下架/我的发布 + 图片上传 + 发布即匹配已完成，待补草稿与富文本"
+    },
+    {
+      "id": "M03",
+      "name": "拾得物登记",
+      "weight": 8,
+      "percent": 90,
+      "status": "进行中",
+      "note": "拾得登记、保管地点、图片、状态流转已完成"
+    },
+    {
+      "id": "M04",
+      "name": "图像采集与处理",
+      "weight": 6,
+      "percent": 40,
+      "status": "进行中",
+      "note": "已实现上传、类型/大小校验、静态访问与多图展示；pHash 与颜色特征待补"
+    },
+    {
+      "id": "M05",
+      "name": "分类管理与关键词检索",
+      "weight": 7,
+      "percent": 75,
+      "status": "进行中",
+      "note": "分类/地点库、关键词模糊检索、分页筛选已完成，后台分类管理接口已提供"
+    },
+    {
+      "id": "M06",
+      "name": "时空候选筛选",
+      "weight": 6,
+      "percent": 75,
+      "status": "进行中",
+      "note": "时间窗 + Haversine 距离过滤已实现，阈值可配置"
+    },
+    {
+      "id": "M07",
+      "name": "多因素匹配与双向推荐",
+      "weight": 10,
+      "percent": 65,
+      "status": "进行中",
+      "note": "类别/文本/时间/地理加权评分、双向 Top-N、评分明细已实现；图像特征与权重实验待补"
+    },
+    {
+      "id": "M08",
+      "name": "物品私密线索验证",
+      "weight": 6,
+      "percent": 45,
+      "status": "进行中",
+      "note": "验证问题设置、BCrypt 答案哈希、在线校验已实现；尝试次数限制待补"
+    },
+    {
+      "id": "M09",
+      "name": "认领申请与审核",
+      "weight": 9,
+      "percent": 70,
+      "status": "进行中",
+      "note": "申请/我的认领/收到的认领/审核记录/状态流转已实现，待补材料上传与多轮审核"
+    },
+    {
+      "id": "M10",
+      "name": "交付预约与交接确认",
+      "weight": 7,
+      "percent": 65,
+      "status": "进行中",
+      "note": "预约创建、状态更新、交接码生成与验证、物品状态联动已实现"
+    },
+    {
+      "id": "M11",
+      "name": "私信与消息通知",
+      "weight": 6,
+      "percent": 50,
+      "status": "进行中",
+      "note": "会话消息、会话列表、未读数、系统通知与 Web 页面已实现，待补轮询提醒"
+    },
+    {
+      "id": "M12",
+      "name": "争议处理与举报审核",
+      "weight": 5,
+      "percent": 45,
+      "status": "进行中",
+      "note": "举报提交、争议创建、后台处理接口与页面已实现"
+    },
+    {
+      "id": "M13",
+      "name": "个人中心与发布记录",
+      "weight": 6,
+      "percent": 75,
+      "status": "进行中",
+      "note": "我的发布/认领/收到的认领/预约/校园认证聚合页已完成"
+    },
+    {
+      "id": "M14",
+      "name": "地图、成功案例与统计",
+      "weight": 6,
+      "percent": 50,
+      "status": "进行中",
+      "note": "校园地点库、分类分布、7 日趋势、高频地点与概览图表已完成；地图标记与案例墙待补"
+    }
+  ],
+  "milestones": [
+    { "id": "M0", "name": "方案与仓库骨架", "date": "2026-12-05", "percent": 100, "status": "已完成" },
+    { "id": "M1", "name": "可运行全栈框架", "date": "2026-12-12", "percent": 70, "status": "进行中" },
+    { "id": "M2", "name": "核心闭环（发布→匹配→认领→审核）", "date": "2026-12-19", "percent": 60, "status": "进行中" },
+    { "id": "M3", "name": "开题答辩版本（70%）", "date": "2026-12-26", "percent": 30, "status": "待开始" },
+    { "id": "M4", "name": "中期版本（算法与双端）", "date": "2027-03-01", "percent": 0, "status": "待开始" },
+    { "id": "M5", "name": "系统验收 v1.0", "date": "2027-04-13", "percent": 0, "status": "待开始" }
+  ],
+  "history": [
+    { "date": "2026-12-04", "overall": 18 },
+    { "date": "2026-12-05", "overall": 65 }
+  ],
+  "next": [
+    "补齐私密线索验证的尝试次数限制与失败锁定",
+    "接入 pHash 与颜色直方图，启用图像匹配权重并做权重消融",
+    "完善小程序认领、验证与消息页面，补齐 H5 部署说明",
+    "补充单元测试（Haversine、匹配评分、认领状态机）"
+  ],
+  "changelog": [
+    "2026-12-05 完成 Spring Boot 17 表核心 API、Vue3 全站页面、uni-app 双端骨架、进度看板与 Docker/Render/CI 配置"
+  ]
+}

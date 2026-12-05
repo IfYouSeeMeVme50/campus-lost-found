@@ -1,0 +1,256 @@
+<template>
+  <view class="page" v-if="item">
+    <view class="cover">{{ isLost ? '失' : '拾' }}</view>
+    <view class="title">{{ item.title }}</view>
+    <view class="tags">
+      <text class="tag">{{ isLost ? '失物' : '拾得' }}</text>
+      <text class="tag teal">{{ item.status }}</text>
+    </view>
+
+    <view class="info">
+      <view class="info-row"><text>发布时间</text><text>{{ formatTime(item.createdAt) }}</text></view>
+      <view class="info-row"><text>{{ isLost ? '丢失时间' : '拾得时间' }}</text><text>{{ formatTime(isLost ? item.lostTime : item.foundTime) }}</text></view>
+      <view class="info-row" v-if="!isLost"><text>保管地点</text><text>{{ item.storagePlace || '未填写' }}</text></view>
+      <view class="info-row"><text>联系方式</text><text>{{ item.contact || '站内联系' }}</text></view>
+    </view>
+
+    <view class="section-title">物品描述</view>
+    <view class="desc">{{ item.description || '暂无详细描述' }}</view>
+
+    <view class="section-title">智能匹配</view>
+    <view v-if="matches.length === 0" class="empty">暂无匹配结果</view>
+    <view v-for="row in matches" :key="row.match.id" class="match" @click="goCounterpart(row.item.id)">
+      <view class="match-head">
+        <text class="match-name">{{ row.item.title }}</text>
+        <text class="score">{{ row.scorePercent }}%</text>
+      </view>
+      <view class="bar"><view class="bar-inner" :style="{ width: row.scorePercent + '%' }"></view></view>
+      <view class="match-sub">类别 {{ pct(row.match.categoryScore) }} · 文本 {{ pct(row.match.textScore) }} · 时间 {{ pct(row.match.timeScore) }} · 地点 {{ pct(row.match.geoScore) }}</view>
+    </view>
+
+    <view class="claim-box" v-if="showClaim">
+      <textarea v-model="claimMessage" class="textarea" placeholder="描述物品隐藏特征，帮助对方确认" />
+      <button class="claim" @click="submitClaim">提交认领申请</button>
+    </view>
+    <button v-else-if="canClaim" class="claim" @click="openClaim">发起认领</button>
+    <button v-else-if="!hasToken" class="claim ghost" @click="goLogin">登录后发起认领</button>
+  </view>
+  <view v-else class="empty">加载中...</view>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { claimApi, itemApi } from '../../utils/request'
+
+const type = ref('lost')
+const item = ref(null)
+const matches = ref([])
+const token = ref('')
+const currentUserId = ref(null)
+const showClaim = ref(false)
+const claimMessage = ref('')
+
+const isLost = computed(() => type.value === 'lost')
+const hasToken = computed(() => !!token.value)
+const canClaim = computed(() => {
+  if (isLost.value || !item.value || !token.value) return false
+  return item.value.userId !== currentUserId.value && item.value.status === 'OPEN'
+})
+
+function formatTime(v) {
+  if (!v) return '未填写'
+  return String(v).replace('T', ' ').slice(0, 16)
+}
+
+function pct(v) {
+  return Math.round((v || 0) * 100) + '%'
+}
+
+function goCounterpart(id) {
+  const other = isLost.value ? 'found' : 'lost'
+  uni.navigateTo({ url: `/pages/detail/detail?type=${other}&id=${id}` })
+}
+
+function goLogin() {
+  uni.navigateTo({ url: '/pages/login/login' })
+}
+
+function openClaim() {
+  if (!hasToken.value) {
+    goLogin()
+    return
+  }
+  showClaim.value = true
+}
+
+async function submitClaim() {
+  if (!claimMessage.value.trim()) {
+    uni.showToast({ title: '请填写认领说明', icon: 'none' })
+    return
+  }
+  await claimApi.create({
+    foundItemId: item.value.id,
+    message: claimMessage.value.trim()
+  })
+  uni.showToast({ title: '认领申请已提交', icon: 'success' })
+  showClaim.value = false
+}
+
+async function load(id) {
+  const data = await itemApi.detail(type.value, id)
+  item.value = data.item
+  matches.value = data.matches || []
+}
+
+onLoad((options) => {
+  type.value = options.type === 'found' ? 'found' : 'lost'
+  token.value = uni.getStorageSync('token') || ''
+  const user = uni.getStorageSync('user')
+  currentUserId.value = user ? user.id : null
+  load(options.id)
+})
+</script>
+
+<style>
+.page {
+  padding: 24rpx 24rpx 80rpx;
+}
+.cover {
+  height: 320rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, #dbeafe, #ccfbf1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 90rpx;
+  font-weight: 800;
+  color: #2563eb;
+}
+.title {
+  font-size: 38rpx;
+  font-weight: 800;
+  margin: 26rpx 0 14rpx;
+  line-height: 1.4;
+}
+.tags {
+  display: flex;
+  gap: 12rpx;
+}
+.tag {
+  font-size: 21rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: #eff6ff;
+  color: #2563eb;
+}
+.tag.teal {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+.info {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 10rpx 26rpx;
+  margin-top: 22rpx;
+}
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+  font-size: 25rpx;
+  color: #6b7280;
+}
+.info-row:last-child {
+  border-bottom: none;
+}
+.section-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  margin: 34rpx 4rpx 16rpx;
+}
+.desc {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 26rpx;
+  font-size: 26rpx;
+  color: #4b5563;
+  line-height: 1.8;
+}
+.match {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+}
+.match-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.match-name {
+  font-size: 26rpx;
+  font-weight: 600;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.score {
+  color: #0d9488;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+.bar {
+  height: 12rpx;
+  background: #eef2f7;
+  border-radius: 999rpx;
+  margin-top: 14rpx;
+  overflow: hidden;
+}
+.bar-inner {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #0d9488);
+  border-radius: 999rpx;
+}
+.match-sub {
+  font-size: 21rpx;
+  color: #9ca3af;
+  margin-top: 10rpx;
+}
+.empty {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 24rpx;
+  padding: 60rpx 0;
+}
+.claim {
+  margin-top: 30rpx;
+  background: #2563eb;
+  color: #fff;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  padding: 8rpx 0;
+}
+.claim.ghost {
+  background: #fff;
+  color: #2563eb;
+  border: 1rpx solid #2563eb;
+}
+.claim-box {
+  margin-top: 26rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx;
+}
+.textarea {
+  width: 100%;
+  height: 150rpx;
+  background: #f8fafc;
+  border-radius: 16rpx;
+  padding: 18rpx;
+  font-size: 25rpx;
+  box-sizing: border-box;
+}
+</style>

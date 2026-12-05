@@ -1,0 +1,180 @@
+package com.campus.lostfound.service;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.campus.lostfound.common.BizException;
+import com.campus.lostfound.common.CurrentUser;
+import com.campus.lostfound.dto.Dtos;
+import com.campus.lostfound.entity.Claim;
+import com.campus.lostfound.entity.ClaimReview;
+import com.campus.lostfound.entity.FoundItem;
+import com.campus.lostfound.entity.LostItem;
+import com.campus.lostfound.entity.MatchResult;
+import com.campus.lostfound.entity.User;
+import com.campus.lostfound.mapper.ClaimMapper;
+import com.campus.lostfound.mapper.ClaimReviewMapper;
+import com.campus.lostfound.mapper.FoundItemMapper;
+import com.campus.lostfound.mapper.LostItemMapper;
+import com.campus.lostfound.mapper.MatchResultMapper;
+import com.campus.lostfound.mapper.UserMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+@Service
+@RequiredArgsConstructor
+public class ClaimService {
+
+    private final ClaimMapper claimMapper;
+    private final ClaimReviewMapper reviewMapper;
+    private final FoundItemMapper foundItemMapper;
+    private final LostItemMapper lostItemMapper;
+    private final MatchResultMapper matchResultMapper;
+    private final UserMapper userMapper;
+    private final NotificationService notificationService;
+
+    public Claim create(Long userId, Dtos.ClaimReq req) {
+        FoundItem found = foundItemMapper.selectById(req.foundItemId());
+        if (found == null) {
+            throw new BizException(404, "拾得记录不存在");
+        }
+        if (Objects.equals(found.getUserId(), userId)) {
+            throw new BizException("不能认领自己拾得的物品");
+        }
+        if (req.lostItemId() != null) {
+            LostItem lost = lostItemMapper.selectById(req.lostItemId());
+            if (lost == null || !Objects.equals(lost.getUserId(), userId)) {
+                throw new BizException(403, "只能关联自己发布的失物记录");
+            }
+        }
+        Long duplicated = claimMapper.selectCount(Wrappers.<Claim>lambdaQuery()
+                .eq(Claim::getFoundItemId, req.foundItemId())
+                .eq(Claim::getClaimantId, userId)
+                .eq(Claim::getStatus, "PENDING"));
+        if (duplicated != null && duplicated > 0) {
+            throw new BizException("你已提交过认领申请，请等待审核");
+        }
+        Claim claim = new Claim();
+        claim.setFoundItemId(req.foundItemId());
+        claim.setLostItemId(req.lostItemId());
+        claim.setClaimantId(userId);
+        claim.setMatchId(req.matchId());
+        claim.setMessage(req.message());
+        claim.setStatus("PENDING");
+        claimMapper.insert(claim);
+        notificationService.push(found.getUserId(), "CLAIM", "收到新的认领申请",
+                "有人认领你拾得的「" + found.getTitle() + "」，请及时审核", claim.getId());
+        return claim;
+    }
+
+    public List<Map<String, Object>> mine(Long userId) {
+        return enrich(claimMapper.selectList(Wrappers.<Claim>lambdaQuery()
+                .eq(Claim::getClaimantId, userId)
+                .orderByDesc(Claim::getId)));
+    }
+
+    public List<Map<String, Object>> received(Long userId, boolean admin) {
+        List<Claim> claims;
+        if (admin) {
+            claims = claimMapper.selectList(Wrappers.<Claim>lambdaQuery().orderByDesc(Claim::getId));
+        } else {
+            List<Long> foundIds = foundItemMapper.selectList(Wrappers.<FoundItem>lambdaQuery()
+                            .eq(FoundItem::getUserId, userId))
+                    .stream().map(FoundItem::getId).toList();
+            if (foundIds.isEmpty()) {
+                return List.of();
+            }
+            claims = claimMapper.selectList(Wrappers.<Claim>lambdaQuery()
+                    .in(Claim::getFoundItemId, foundIds)
+                    .orderByDesc(Claim::getId));
+        }
+        return enrich(claims);
+    }
+
+    public Map<String, Object> review(Long claimId, Long reviewerId, Dtos.ReviewReq req) {
+        Claim claim = claimMapper.selectById(claimId);
+        if (claim == null) {
+            throw new BizException(404, "认领申请不存在");
+        }
+        FoundItem found = foundItemMapper.selectById(claim.getFoundItemId());
+        if (found == null) {
+            throw new BizException(404, "拾得记录不存在");
+        }
+        boolean admin = CurrentUser.isAdmin();
+        if (!admin && !Objects.equals(found.getUserId(), reviewerId)) {
+            throw new BizException(403, "只有拾得者或管理员可以审核");
+        }
+        if (!"PENDING".equals(claim.getStatus())) {
+            throw new BizException("该申请已处理");
+        }
+        String result = req.result().toUpperCase();
+        if (!"APPROVED".equals(result) && !"REJECTED".equals(result)) {
+            throw new BizException("审核结果只能是 APPROVED 或 REJECTED");
+        }
+        ClaimReview review = new ClaimReview();
+        review.setClaimId(claimId);
+        review.setReviewerId(reviewerId);
+        review.setResult(result);
+        review.setComment(req.comment());
+        reviewMapper.insert(review);
+
+        claim.setStatus(result);
+        claim.setUpdatedAt(LocalDateTime.now());
+        claimMapper.updateById(claim);
+
+        if ("APPROVED".equals(result)) {
+            found.setStatus("CLAIMED");
+            found.setUpdatedAt(LocalDateTime.now());
+            foundItemMapper.updateById(found);
+            if (claim.getLostItemId() != null) {
+                LostItem lost = lostItemMapper.selectById(claim.getLostItemId());
+                if (lost != null) {
+                    lost.setStatus("MATCHED");
+                    lost.setUpdatedAt(LocalDateTime.now());
+                    lostItemMapper.updateById(lost);
+                }
+            }
+            if (claim.getMatchId() != null) {
+                MatchResult match = matchResultMapper.selectById(claim.getMatchId());
+                if (match != null) {
+                    match.setStatus("CONFIRMED");
+                    match.setUpdatedAt(LocalDateTime.now());
+                    matchResultMapper.updateById(match);
+                }
+            }
+        }
+        notificationService.push(claim.getClaimantId(), "CLAIM_REVIEW",
+                "认领申请" + ("APPROVED".equals(result) ? "已通过" : "被驳回"),
+                "你认领「" + found.getTitle() + "」的申请" +
+                        ("APPROVED".equals(result) ? "已通过，可预约交接" : "被驳回：" + nullToEmpty(req.comment())),
+                claimId);
+        return enrichOne(claim);
+    }
+
+    private List<Map<String, Object>> enrich(List<Claim> claims) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Claim claim : claims) {
+            list.add(enrichOne(claim));
+        }
+        return list;
+    }
+
+    private Map<String, Object> enrichOne(Claim claim) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("claim", claim);
+        map.put("foundItem", foundItemMapper.selectById(claim.getFoundItemId()));
+        map.put("lostItem", claim.getLostItemId() == null ? null : lostItemMapper.selectById(claim.getLostItemId()));
+        User claimant = userMapper.selectById(claim.getClaimantId());
+        map.put("claimant", claimant);
+        return map;
+    }
+
+    private String nullToEmpty(String value) {
+        return value == null ? "" : value;
+    }
+}

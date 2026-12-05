@@ -1,0 +1,26 @@
+{
+  "name": "拾光",
+  "appid": "__UNI__CAMPUSLOSTFOUND",
+  "description": "校园失物招领系统（微信小程序 / H5）",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "app-plus": {
+    "usingComponents": true
+  },
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true
+    },
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "拾光 · 校园失物招领",
+    "router": {
+      "mode": "hash"
+    }
+  }
+}
