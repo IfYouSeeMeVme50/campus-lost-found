@@ -97,7 +97,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 | Web（学生端 / 管理端） | <http://localhost:8081> |
 | 后端 API / Swagger | <http://localhost:8080/swagger-ui.html> |
 | 小程序 H5 | <http://localhost:8082> |
-| MySQL | localhost:3306 |
+| MySQL（宿主机映射，容器内 3306） | localhost:3307 |
 
 Windows 可直接运行 `scripts/start.ps1`。
 
