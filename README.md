@@ -90,8 +90,10 @@ npm run build:mp-weixin # 构建微信小程序，产物 dist/build/mp-weixin
 
 ```bash
 cp .env.example .env
-docker compose -f deploy/docker-compose.yml up -d --build
+docker compose --env-file .env -f deploy/docker-compose.yml up -d --build
 ```
+
+> Compose v2 只从 compose 文件所在目录读取 `.env`，因此必须显式 `--env-file .env`，否则 `.env` 中的端口与密码不生效。
 
 | 服务 | 地址 |
 |---|---|

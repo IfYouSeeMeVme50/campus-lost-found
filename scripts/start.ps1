@@ -26,7 +26,8 @@ if (-not (Test-Path ".env")) {
 }
 
 Write-Host "开始构建并启动 Docker 服务（首次构建需要几分钟）..." -ForegroundColor Cyan
-docker compose -f deploy/docker-compose.yml up -d --build
+# Compose v2 默认从 compose 文件所在目录读取 .env，这里显式指定仓库根目录的 .env
+docker compose --env-file ".env" -f deploy/docker-compose.yml up -d --build
 
 Write-Host ""
 Write-Host "启动完成：" -ForegroundColor Green

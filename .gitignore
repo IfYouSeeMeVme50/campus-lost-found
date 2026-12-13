@@ -21,6 +21,7 @@ logs/
 # IDE / OS
 .idea/
 .vscode/
+.trae/
 *.iml
 .DS_Store
 

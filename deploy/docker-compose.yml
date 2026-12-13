@@ -25,6 +25,8 @@ services:
   backend:
     build:
       context: ../backend
+      args:
+        MAVEN_MIRROR: ${MAVEN_MIRROR:-}
     container_name: lostfound-backend
     restart: unless-stopped
     environment:
@@ -46,6 +48,8 @@ services:
   web:
     build:
       context: ../web
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
     container_name: lostfound-web
     restart: unless-stopped
     ports:
@@ -56,6 +60,8 @@ services:
   miniapp:
     build:
       context: ../miniapp
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
     container_name: lostfound-miniapp-h5
     restart: unless-stopped
     ports:

@@ -1,7 +1,13 @@
 FROM maven:3.9-eclipse-temurin-17 AS build
+# 可选 Maven 镜像源（留空则使用 Maven Central，由 deploy/docker-compose.yml 传入）
+ARG MAVEN_MIRROR=""
 WORKDIR /app
 COPY pom.xml .
-RUN mvn -q -DskipTests dependency:go-offline
+RUN if [ -n "$MAVEN_MIRROR" ]; then \
+      mkdir -p /root/.m2 && \
+      printf '<settings><mirrors><mirror><id>build-mirror</id><mirrorOf>central</mirrorOf><url>%s</url></mirror></mirrors></settings>' "$MAVEN_MIRROR" > /root/.m2/settings.xml; \
+    fi && \
+    mvn -q -DskipTests dependency:go-offline
 COPY src ./src
 RUN mvn -q -DskipTests package
 
