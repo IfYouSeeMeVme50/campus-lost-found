@@ -1,7 +1,7 @@
 {
   "project": "校园失物招领系统",
   "repo": "https://github.com/IfYouSeeMeVme50/campus-lost-found",
-  "updatedAt": "2026-12-13T00:00:00+08:00",
+  "updatedAt": "2026-12-13T20:30:00+08:00",
   "overall": 67,
   "target": 70,
   "deadline": "2026-12-26",
@@ -11,7 +11,7 @@
     { "id": "P2", "name": "Web 前端", "percent": 72, "weight": 20 },
     { "id": "P3", "name": "小程序 / H5 移动端", "percent": 45, "weight": 10 },
     { "id": "P4", "name": "匹配算法", "percent": 60, "weight": 15 },
-    { "id": "P5", "name": "部署与协作", "percent": 80, "weight": 10 },
+    { "id": "P5", "name": "部署与协作", "percent": 88, "weight": 10 },
     { "id": "P6", "name": "测试与文档", "percent": 45, "weight": 5 }
   ],
   "modules": [
@@ -139,17 +139,18 @@
   "history": [
     { "date": "2026-12-04", "overall": 18 },
     { "date": "2026-12-05", "overall": 65 },
-    { "date": "2026-12-13", "overall": 67, "note": "补齐模块权重至100%并修正加权计算，功能进度不变" }
+    { "date": "2026-12-13", "overall": 67, "note": "修正权重计算口径；同日本机 Docker 部署验证通过，模块进度未变" }
   ],
   "next": [
-    "在新电脑完成本地 Docker 部署与核心页面验证，记录真实结果",
     "接入 pHash 与颜色直方图，启用图像匹配权重并做权重消融",
     "补齐私密线索验证的尝试次数限制与失败锁定",
     "补充单元测试（Haversine、匹配评分、认领状态机）",
-    "完善小程序认领、验证与消息页面"
+    "完善小程序认领、验证与消息页面",
+    "Render 公网预览与 TiDB Cloud / Cloudinary 接入（加分项，不阻塞本地验收）"
   ],
   "changelog": [
     "2026-12-05 完成 Spring Boot 17 表核心 API、Vue3 全站页面、uni-app 双端骨架、进度看板与 Docker/Render/CI 配置",
-    "2026-12-13 新增本地开发交接与新对话提示词，启动脚本改为路径无关；补齐模块权重至100%，加权完成度由65%修正为67%，无功能进度增长"
+    "2026-12-13 新增本地开发交接与新对话提示词，启动脚本改为路径无关；补齐模块权重至100%，加权完成度由65%修正为67%，无功能进度增长",
+    "2026-12-13 新电脑 Docker Desktop 部署验证通过：4 容器健康、health UP、双角色登录、认领审核→预约→交接闭环；修正 Compose 未读取根目录 .env 的问题，补充构建镜像源参数与 H5 容器 /api 反向代理"
   ]
 }
