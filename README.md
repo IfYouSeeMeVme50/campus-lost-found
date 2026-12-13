@@ -5,10 +5,11 @@
 - 仓库：<https://github.com/IfYouSeeMeVme50/campus-lost-found>
 - 开发进度：网站 `/progress` 页面，或直接查看 [进度看板](docs/进度看板.md)
 - 项目管理：[项目计划书](docs/项目计划.md) · [技术方案](docs/技术方案.md)
+- 本地新对话接手：[开发交接](docs/开发交接.md) · [新对话提示词](docs/新对话提示词.md)
 
-## 当前进度（2026-12-05）
+## 当前进度（功能数据更新于 2026-12-05，交接文档更新于 2026-12-13）
 
-**总体完成度 65%**，开题目标 70%（2026-12-26）。已具备：
+**总体完成度 67%**（修正模块权重计算口径，功能未新增），开题目标 70%（2026-12-26）。已具备：
 
 - 可运行全栈框架：Spring Boot 3 + MyBatis-Plus + JWT + H2/MySQL
 - 17 张数据表与演示数据（管理员、学生、失物/拾得样本、匹配结果、认领申请）
@@ -117,13 +118,13 @@ Windows 可直接运行 `scripts/start.ps1`。
 
 ## 异地协作（本地部署目录）
 
-Windows 本地文件夹：`C:\Users\he\Saved Games\毕设`
+Windows 本地文件夹：`E:\Users\HGB\Desktop\逆天作业\毕设`（也可换成其他空目录）
 
 ```powershell
-# 首次
-git clone https://github.com/IfYouSeeMeVme50/campus-lost-found.git "C:\Users\he\Saved Games\毕设"
-# 后续更新
-powershell -ExecutionPolicy Bypass -File "C:\Users\he\Saved Games\毕设\scripts\pull.ps1"
+# 首次：确保目标文件夹为空或不存在
+git clone https://github.com/IfYouSeeMeVme50/campus-lost-found.git "E:\Users\HGB\Desktop\逆天作业\毕设"
+# 后续更新（脚本默认使用仓库所在目录）
+powershell -ExecutionPolicy Bypass -File "E:\Users\HGB\Desktop\逆天作业\毕设\scripts\pull.ps1"
 ```
 
 每次 AI 编程结束都会 `commit + push`，保证拉取即最新。
@@ -140,6 +141,8 @@ powershell -ExecutionPolicy Bypass -File "C:\Users\he\Saved Games\毕设\scripts
 - [项目计划书](docs/项目计划.md)
 - [技术方案](docs/技术方案.md)
 - [进度看板](docs/进度看板.md)
+- [本地开发交接](docs/开发交接.md)
+- [新对话提示词](docs/新对话提示词.md)
 - [学院模板与要求](docs/templates/README.md)
 
 > 本仓库为私有仓库，不提交 `.env`、数据库密码、JWT 密钥等敏感信息。

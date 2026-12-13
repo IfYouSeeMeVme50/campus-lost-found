@@ -2,11 +2,14 @@
 # 用法：右键“使用 PowerShell 运行”，或执行：
 #   powershell -ExecutionPolicy Bypass -File scripts\pull.ps1
 param(
-    [string]$Path = "C:\Users\he\Saved Games\毕设"
+    [string]$Path = ""
 )
 
 $ErrorActionPreference = "Stop"
 $Repo = "https://github.com/IfYouSeeMeVme50/campus-lost-found.git"
+if ([string]::IsNullOrWhiteSpace($Path)) {
+    $Path = Split-Path -Parent $PSScriptRoot
+}
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Write-Host "未检测到 Git，请先安装：https://git-scm.com/download/win" -ForegroundColor Red

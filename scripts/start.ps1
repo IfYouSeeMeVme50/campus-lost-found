@@ -1,11 +1,24 @@
 # 一键启动本地验收环境（Windows PowerShell）
 # 用法：powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 param(
-    [string]$Path = "C:\Users\he\Saved Games\毕设"
+    [string]$Path = ""
 )
 
 $ErrorActionPreference = "Stop"
+if ([string]::IsNullOrWhiteSpace($Path)) {
+    $Path = Split-Path -Parent $PSScriptRoot
+}
 Set-Location $Path
+
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    Write-Host "未检测到 Docker，请先安装并启动 Docker Desktop。" -ForegroundColor Red
+    exit 1
+}
+docker info | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Docker daemon 未运行，请启动 Docker Desktop 后重试。" -ForegroundColor Red
+    exit 1
+}
 
 if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
