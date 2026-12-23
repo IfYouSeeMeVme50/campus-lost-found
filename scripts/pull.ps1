@@ -29,6 +29,6 @@ if (Test-Path (Join-Path $Path ".git")) {
 
 Write-Host ""
 Write-Host "最新代码已就绪：$Path" -ForegroundColor Green
-Write-Host "网页端预览：进入目录后执行  docker compose -f deploy/docker-compose.yml up -d --build"
+Write-Host "网页端预览：进入目录后执行  docker compose --env-file .env -f deploy/docker-compose.yml up -d --build"
 Write-Host "访问地址：http://localhost:8081   后端：http://localhost:8080"
 Write-Host "若只想看开发进度，可查看 docs\进度看板.md"

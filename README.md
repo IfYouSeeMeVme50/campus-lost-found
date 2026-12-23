@@ -121,7 +121,7 @@ Windows 可直接运行 `scripts/start.ps1`。
 Windows 本地文件夹：`E:\Users\HGB\Desktop\逆天作业\毕设`（也可换成其他空目录）
 
 ```powershell
-# 首次：确保目标文件夹为空或不存在
+# 首次：确保目标文件夹为空或不存在（公开仓库，无需登录 GitHub）
 git clone https://github.com/IfYouSeeMeVme50/campus-lost-found.git "E:\Users\HGB\Desktop\逆天作业\毕设"
 # 后续更新（脚本默认使用仓库所在目录）
 powershell -ExecutionPolicy Bypass -File "E:\Users\HGB\Desktop\逆天作业\毕设\scripts\pull.ps1"
@@ -145,4 +145,4 @@ powershell -ExecutionPolicy Bypass -File "E:\Users\HGB\Desktop\逆天作业\毕�
 - [新对话提示词](docs/新对话提示词.md)
 - [学院模板与要求](docs/templates/README.md)
 
-> 本仓库为私有仓库，不提交 `.env`、数据库密码、JWT 密钥等敏感信息。
+> 本仓库为公开仓库：克隆与拉取无需登录，推送仅仓库所有者（及协作者）可操作。不提交 `.env`、数据库密码、JWT 密钥等敏感信息。
