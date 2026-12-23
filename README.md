@@ -118,16 +118,16 @@ Windows 可直接运行 `scripts/start.ps1`。
 
 ## 异地协作（本地部署目录）
 
-Windows 本地文件夹：`E:\Users\HGB\Desktop\逆天作业\毕设`（也可换成其他空目录）
+Windows 本地文件夹：`E:\Users\HGB\Desktop\毕设`（也可换成其他空目录）
 
 ```powershell
 # 首次：确保目标文件夹为空或不存在（公开仓库，无需登录 GitHub）
-git clone https://github.com/IfYouSeeMeVme50/campus-lost-found.git "E:\Users\HGB\Desktop\逆天作业\毕设"
+git clone https://github.com/IfYouSeeMeVme50/campus-lost-found.git "E:\Users\HGB\Desktop\毕设"
 # 后续更新（脚本默认使用仓库所在目录）
-powershell -ExecutionPolicy Bypass -File "E:\Users\HGB\Desktop\逆天作业\毕设\scripts\pull.ps1"
+powershell -ExecutionPolicy Bypass -File "E:\Users\HGB\Desktop\毕设\scripts\pull.ps1"
 ```
 
-每次 AI 编程结束都会 `commit + push`，保证拉取即最新。
+每次编程结束都会 `commit + push`，保证拉取即最新。
 
 ## 已知边界
 
