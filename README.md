@@ -127,7 +127,7 @@ git clone https://github.com/IfYouSeeMeVme50/campus-lost-found.git "E:\Users\HGB
 powershell -ExecutionPolicy Bypass -File "E:\Users\HGB\Desktop\毕设\scripts\pull.ps1"
 ```
 
-每次编程结束都会 `commit + push`，保证拉取即最新。
+每次编程结束都会`commit + push`，保证拉取即最新。
 
 ## 已知边界
 
