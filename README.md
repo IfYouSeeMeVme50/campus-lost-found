@@ -7,27 +7,27 @@
 - 项目管理：[项目计划书](docs/项目计划.md) · [技术方案](docs/技术方案.md)
 - 本地新对话接手：[开发交接](docs/开发交接.md) · [新对话提示词](docs/新对话提示词.md)
 
-## 当前进度（功能数据更新于 2026-12-05，交接文档更新于 2026-12-13）
+## 当前进度（功能数据更新于 2026-12-05，交接文档更新于 2026-12-23）
 
-**总体完成度 67%**（修正模块权重计算口径，功能未新增），开题目标 70%（2026-12-26）。已具备：
+**总体完成度 67%**（修正模块权重计算口径，功能未新增）。开题答辩时间为 2026-12-26 至 2027-01-02（具体以开题答辩老师通知为准）；开题前不新增功能，以当前 67% 版本本地离线演示，后续功能待开题后按导师意见推进。已具备：
 
 - 可运行全栈框架：Spring Boot 3 + MyBatis-Plus + JWT + H2/MySQL
 - 17 张数据表与演示数据（管理员、学生、失物/拾得样本、匹配结果、认领申请）
 - 核心 API：认证、物品发布/检索、图像上传、时空筛选、多因素匹配、认领审核、预约交接、消息通知、举报争议、后台统计
 - Web 端：首页数据看板、失物/拾得列表、详情与匹配解释、发布、个人中心、消息、管理后台、进度看板
 - 移动端：uni-app（Vue3）页面骨架，可构建 H5 与微信小程序
-- 部署：Docker Compose、Render、GitHub Actions、Windows 一键拉取脚本
+- 部署：Docker Compose 本地一键启动（验收环境）、GitHub Actions 构建检查、Windows 一键拉取脚本
 
 ## 技术栈
 
 | 层 | 选型 |
 |---|---|
 | 后端 | Java 17 + Spring Boot 3.4 + MyBatis-Plus + Spring Security + JWT |
-| 数据库 | MySQL 8（本地 Docker / 验收）；TiDB Cloud Serverless（云预览） |
-| 图片存储 | 本地 `uploads/`（当前）；Cloudinary（云预览，预留） |
+| 数据库 | MySQL 8（本地 Docker / 验收）；H2（开发，MySQL 模式） |
+| 图片存储 | 本地 `uploads/` 目录 |
 | Web | Vue 3 + Vite + TypeScript + Element Plus + ECharts |
 | 移动端 | uni-app（Vue3）→ 微信小程序 + H5 |
-| 部署 | Render（公网预览）+ Docker Compose（离线验收）+ GitHub Actions |
+| 部署 | Docker Compose 本地部署（离线验收）+ GitHub Actions（构建检查） |
 
 ## 目录结构
 
@@ -39,8 +39,7 @@ campus-lost-found/
 ├─ deploy/             docker-compose.yml
 ├─ scripts/            pull.ps1 / start.ps1 / pull.sh
 ├─ docs/               项目计划、技术方案、进度看板、学院模板
-├─ .github/workflows/  CI 构建
-└─ render.yaml         Render 预览部署
+└─ .github/workflows/  CI 构建检查
 ```
 
 ## 快速开始（开发模式）
@@ -104,12 +103,11 @@ docker compose --env-file .env -f deploy/docker-compose.yml up -d --build
 
 Windows 可直接运行 `scripts/start.ps1`。
 
-## Render 公网预览
+## 部署范围说明
 
-1. Render 连接本仓库，读取根目录 `render.yaml`。
-2. 在 `campus-lost-found-api` 服务填写 TiDB Cloud 的 `DB_URL`、`DB_USER`、`DB_PASSWORD`。
-3. 在 `campus-lost-found-web` 服务填写 `VITE_API_BASE`（后端公网地址 + `/api`）。
-4. 免费实例会休眠，**系统验收以本地 Docker 为准**。
+- 本系统按学校验收要求采用**本地 Docker Compose 部署**：MySQL 8 + 后端 + Web + H5 四个容器，数据与图片保存在本机（MySQL 卷与 `uploads/`）。
+- 不接入云数据库、云对象存储，不做 Render 等公网预览部署（2026-12-23 技术栈收缩决定）；GitHub Actions 仅做构建检查。
+- 答辩与验收以本地离线启动为准，无需公网环境。
 
 ## 进度更新机制（可视化）
 
@@ -134,9 +132,9 @@ powershell -ExecutionPolicy Bypass -File "E:\Users\HGB\Desktop\逆天作业\毕�
 ## 已知边界
 
 - 校园身份认证为模拟实现（提交 + 管理员审核），不接入真实统一认证。
-- 图像匹配当前使用中性占位，pHash 与颜色直方图在下一轮补齐。
+- 图像匹配当前使用中性占位，pHash 与颜色直方图待开题后按导师意见补充。
 - 小程序演示以 H5 + 微信开发者工具模拟器为主，不做真机联网与域名备案。
-- 私信为 REST 轮询，不使用 WebSocket，适配免费实例。
+- 私信为 REST 轮询，不使用 WebSocket，适配本地部署环境。
 
 ## 文档
 

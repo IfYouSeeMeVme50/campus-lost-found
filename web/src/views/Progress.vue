@@ -24,7 +24,7 @@
         </el-progress>
         <div>
           <h3 style="margin: 0 0 8px">
-            开题目标 {{ data.target || 70 }}% · 截止 {{ data.deadline || '2026-12-26' }}
+            开题版本目标 {{ data.target || 67 }}% · 答辩时间 {{ data.deadline || '2026-12-26 至 2027-01-02' }}
           </h3>
           <p style="color: #6b7280; font-size: 13px; line-height: 1.8; margin-top: 0">
             总体完成度 = Σ（模块完成度 × 权重）。进度值在每轮编程结束由 AI 依据实际交付更新，随代码一起提交，
