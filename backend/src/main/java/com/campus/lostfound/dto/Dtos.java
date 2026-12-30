@@ -27,7 +27,8 @@ public final class Dtos {
     }
 
     public record ClaimReq(@NotNull Long foundItemId, Long lostItemId, Long matchId,
-                           @Size(max = 500) String message) {
+                           @Size(max = 500) String message,
+                           @Size(max = 3, message = "最多上传 3 张凭证图片") List<String> evidenceImages) {
     }
 
     public record ReviewReq(@NotBlank String result, String comment) {

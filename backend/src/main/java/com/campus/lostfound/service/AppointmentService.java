@@ -54,6 +54,15 @@ public class AppointmentService {
         if (!Objects.equals(claim.getClaimantId(), userId) && !Objects.equals(found.getUserId(), userId)) {
             throw new BizException(403, "只有认领双方可以预约");
         }
+        if (!"CLAIMED".equals(found.getStatus())) {
+            throw new BizException("拾得物当前状态无法预约交接");
+        }
+        Long activeAppointments = appointmentMapper.selectCount(Wrappers.<Appointment>lambdaQuery()
+                .eq(Appointment::getClaimId, req.claimId())
+                .in(Appointment::getStatus, List.of("PENDING", "CONFIRMED")));
+        if (activeAppointments != null && activeAppointments > 0) {
+            throw new BizException("该认领已有进行中的交接预约，请先完成或取消");
+        }
         Appointment appointment = new Appointment();
         appointment.setClaimId(req.claimId());
         appointment.setLocationId(req.locationId());
@@ -101,6 +110,12 @@ public class AppointmentService {
         if (!List.of("CONFIRMED", "CANCELED", "PENDING").contains(status)) {
             throw new BizException("不支持的状态");
         }
+        if ("DONE".equals(appointment.getStatus())) {
+            throw new BizException("交接已完成，不能再修改预约状态");
+        }
+        if ("CANCELED".equals(appointment.getStatus())) {
+            throw new BizException("已取消的预约不能恢复，请重新发起预约");
+        }
         appointment.setStatus(status);
         appointment.setUpdatedAt(LocalDateTime.now());
         appointmentMapper.updateById(appointment);
@@ -112,46 +127,75 @@ public class AppointmentService {
         if ("DONE".equals(appointment.getStatus())) {
             throw new BizException("交接已完成");
         }
+        if ("CANCELED".equals(appointment.getStatus())) {
+            throw new BizException("预约已取消，无法完成交接");
+        }
+        Claim claim = claimMapper.selectById(appointment.getClaimId());
+        if (claim == null) {
+            throw new BizException(404, "认领申请不存在");
+        }
+        if (!"APPROVED".equals(claim.getStatus())) {
+            throw new BizException("认领申请状态异常，无法完成交接");
+        }
+        FoundItem found = foundItemMapper.selectById(claim.getFoundItemId());
+        if (found == null) {
+            throw new BizException(404, "拾得记录不存在");
+        }
+        if (!"CLAIMED".equals(found.getStatus())) {
+            throw new BizException("拾得物当前状态异常，无法完成交接");
+        }
         if (appointment.getHandoverCode() == null || !appointment.getHandoverCode().equals(code)) {
             throw new BizException("交接码不正确");
         }
+
+        LocalDateTime now = LocalDateTime.now();
         appointment.setStatus("DONE");
-        appointment.setUpdatedAt(LocalDateTime.now());
+        appointment.setUpdatedAt(now);
         appointmentMapper.updateById(appointment);
+
+        // 同一认领下遗留的其他进行中预约一并取消，保持预约状态一致
+        List<Appointment> others = appointmentMapper.selectList(Wrappers.<Appointment>lambdaQuery()
+                .eq(Appointment::getClaimId, appointment.getClaimId())
+                .ne(Appointment::getId, appointmentId)
+                .in(Appointment::getStatus, List.of("PENDING", "CONFIRMED")));
+        if (others != null) {
+            for (Appointment other : others) {
+                other.setStatus("CANCELED");
+                other.setUpdatedAt(now);
+                appointmentMapper.updateById(other);
+            }
+        }
 
         Handover handover = new Handover();
         handover.setAppointmentId(appointmentId);
         handover.setHandoverCode(code);
         handover.setConfirmedByLoser(true);
         handover.setConfirmedByFinder(true);
-        handover.setHandoverTime(LocalDateTime.now());
+        handover.setHandoverTime(now);
         handover.setStatus("CONFIRMED");
         handoverMapper.insert(handover);
 
-        Claim claim = claimMapper.selectById(appointment.getClaimId());
-        if (claim != null) {
-            claim.setStatus("COMPLETED");
-            claim.setUpdatedAt(LocalDateTime.now());
-            claimMapper.updateById(claim);
-            FoundItem found = foundItemMapper.selectById(claim.getFoundItemId());
-            if (found != null) {
-                found.setStatus("HANDED");
-                found.setUpdatedAt(LocalDateTime.now());
-                foundItemMapper.updateById(found);
-                notificationService.push(found.getUserId(), "HANDOVER", "物品交接完成",
-                        "「" + found.getTitle() + "」已完成交接，感谢你的帮助", appointmentId);
-            }
-            if (claim.getLostItemId() != null) {
-                LostItem lost = lostItemMapper.selectById(claim.getLostItemId());
-                if (lost != null) {
-                    lost.setStatus("CLAIMED");
-                    lost.setUpdatedAt(LocalDateTime.now());
-                    lostItemMapper.updateById(lost);
-                    notificationService.push(lost.getUserId(), "HANDOVER", "物品已找回",
-                            "「" + lost.getTitle() + "」已完成交接", appointmentId);
-                }
+        claim.setStatus("COMPLETED");
+        claim.setUpdatedAt(now);
+        claimMapper.updateById(claim);
+
+        found.setStatus("HANDED");
+        found.setUpdatedAt(now);
+        foundItemMapper.updateById(found);
+        notificationService.push(found.getUserId(), "HANDOVER", "物品交接完成",
+                "「" + found.getTitle() + "」已完成交接，感谢你的帮助", appointmentId);
+
+        if (claim.getLostItemId() != null) {
+            LostItem lost = lostItemMapper.selectById(claim.getLostItemId());
+            if (lost != null) {
+                lost.setStatus("CLAIMED");
+                lost.setUpdatedAt(now);
+                lostItemMapper.updateById(lost);
+                notificationService.push(lost.getUserId(), "HANDOVER", "物品已找回",
+                        "「" + lost.getTitle() + "」已完成交接", appointmentId);
             }
         }
+
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("appointment", appointment);
         result.put("handover", handover);

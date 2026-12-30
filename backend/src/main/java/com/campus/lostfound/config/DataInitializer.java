@@ -147,7 +147,7 @@ public class DataInitializer implements CommandLineRunner {
         if (!matches.isEmpty()) {
             MatchResult best = matches.get(0);
             claimService.create(student1.getId(), new Dtos.ClaimReq(found1.getId(), lost1.getId(),
-                    best.getId(), "这是我的校园卡，姓名李同学，卡号尾号 1234，可提供学号验证。"));
+                    best.getId(), "这是我的校园卡，姓名李同学，卡号尾号 1234，可提供学号验证。", null));
         }
 
         log.info("演示数据初始化完成：admin/admin123，学生 20230001/123456、20230002/123456");
