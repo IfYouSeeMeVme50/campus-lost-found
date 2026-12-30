@@ -3,10 +3,12 @@ package com.campus.lostfound.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campus.lostfound.common.BizException;
 import com.campus.lostfound.entity.FoundItem;
+import com.campus.lostfound.entity.ItemImage;
 import com.campus.lostfound.entity.Location;
 import com.campus.lostfound.entity.LostItem;
 import com.campus.lostfound.entity.MatchResult;
 import com.campus.lostfound.mapper.FoundItemMapper;
+import com.campus.lostfound.mapper.ItemImageMapper;
 import com.campus.lostfound.mapper.LocationMapper;
 import com.campus.lostfound.mapper.LostItemMapper;
 import com.campus.lostfound.mapper.MatchResultMapper;
@@ -21,12 +23,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +36,7 @@ public class MatchService {
     private final FoundItemMapper foundItemMapper;
     private final MatchResultMapper matchResultMapper;
     private final LocationMapper locationMapper;
+    private final ItemImageMapper itemImageMapper;
     private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
 
@@ -147,7 +148,6 @@ public class MatchService {
         if (existing == null) {
             result.setStatus("PENDING");
             matchResultMapper.insert(result);
-            result.setId(result.getId());
         } else {
             result.setId(existing.getId());
             result.setStatus(existing.getStatus());
@@ -156,40 +156,86 @@ public class MatchService {
     }
 
     private MatchResult score(LostItem lost, FoundItem found, Map<Long, Location> locations) {
-        double category = Objects.equals(lost.getCategoryId(), found.getCategoryId())
-                && lost.getCategoryId() != null ? 1.0 : 0.0;
-        Set<String> lostTokens = tokens(lost.getTitle() + " " + nullToEmpty(lost.getDescription()));
-        Set<String> foundTokens = tokens(found.getTitle() + " " + nullToEmpty(found.getDescription()));
-        double text = jaccard(lostTokens, foundTokens);
-        double image = 0.5;
-        double time = timeScore(lost.getLostTime(), found.getFoundTime());
+        double category = MatchScoring.categoryScore(lost.getCategoryId(), found.getCategoryId());
+        String lostText = lost.getTitle() + " " + nullToEmpty(lost.getDescription());
+        String foundText = found.getTitle() + " " + nullToEmpty(found.getDescription());
+        double text = MatchScoring.round4(MatchScoring.textScore(lostText, foundText));
+        ImageMatch imageMatch = imageMatch(lost.getId(), found.getId());
+        double image = imageMatch.score();
+        double time = MatchScoring.round4(MatchScoring.timeScore(lost.getLostTime(), found.getFoundTime()));
         double geo = geoScore(lost.getLocationId(), found.getLocationId(), locations);
-        double total = category * 0.28 + text * 0.27 + image * 0.10 + time * 0.18 + geo * 0.17;
+        double total = MatchScoring.weightedTotal(category, text, image, time, geo);
 
         MatchResult result = new MatchResult();
         result.setLostItemId(lost.getId());
         result.setFoundItemId(found.getId());
-        result.setScore(round(total));
-        result.setCategoryScore(round(category));
-        result.setTextScore(round(text));
-        result.setImageScore(round(image));
-        result.setTimeScore(round(time));
-        result.setGeoScore(round(geo));
+        result.setScore(MatchScoring.round4(total));
+        result.setCategoryScore(MatchScoring.round4(category));
+        result.setTextScore(text);
+        result.setImageScore(MatchScoring.round4(image));
+        result.setTimeScore(time);
+        result.setGeoScore(MatchScoring.round4(geo));
 
         Map<String, Object> detail = new LinkedHashMap<>();
-        detail.put("weights", Map.of("category", 0.28, "text", 0.27, "image", 0.10, "time", 0.18, "geo", 0.17));
-        detail.put("category", round(category));
-        detail.put("text", round(text));
-        detail.put("image", round(image));
-        detail.put("time", round(time));
-        detail.put("geo", round(geo));
-        detail.put("explain", "类别一致优先，文本使用字符二元组 Jaccard 相似度，时间与距离按指数衰减；图像特征暂为中性占位。");
+        detail.put("weights", MatchScoring.weights());
+        detail.put("category", MatchScoring.round4(category));
+        detail.put("text", text);
+        detail.put("image", imageMatch.toDetail());
+        detail.put("time", time);
+        detail.put("geo", MatchScoring.round4(geo));
+        detail.put("explain", imageMatch.available()
+                ? "类别一致优先，文本使用字符二元组 Jaccard 相似度，图像使用 pHash(0.6)+色彩直方图(0.4)，时间与距离按指数衰减。"
+                : "类别一致优先，文本使用字符二元组 Jaccard 相似度，时间与距离按指数衰减；任一侧缺少可解析图片特征时图像分取中性 0.5。");
         try {
             result.setDetailJson(objectMapper.writeValueAsString(detail));
         } catch (JsonProcessingException e) {
             result.setDetailJson("{}");
         }
         return result;
+    }
+
+    private ImageMatch imageMatch(Long lostId, Long foundId) {
+        List<ItemImage> lostImages = itemImageMapper.selectList(Wrappers.<ItemImage>lambdaQuery()
+                .eq(ItemImage::getItemType, "LOST").eq(ItemImage::getItemId, lostId));
+        List<ItemImage> foundImages = itemImageMapper.selectList(Wrappers.<ItemImage>lambdaQuery()
+                .eq(ItemImage::getItemType, "FOUND").eq(ItemImage::getItemId, foundId));
+        if (lostImages.isEmpty() || foundImages.isEmpty()) {
+            return ImageMatch.neutral();
+        }
+        ImageMatch best = null;
+        for (ItemImage lostImage : lostImages) {
+            for (ItemImage foundImage : foundImages) {
+                ImageFeatureUtil.MatchInfo info = ImageFeatureUtil.match(
+                        lostImage.getPhash(), lostImage.getColorFeature(),
+                        foundImage.getPhash(), foundImage.getColorFeature());
+                if (!info.available()) {
+                    continue;
+                }
+                if (best == null || info.score() > best.rawScore) {
+                    best = new ImageMatch(true, info.score(), info.phash(), info.color());
+                }
+            }
+        }
+        return best == null ? ImageMatch.neutral() : best;
+    }
+
+    private record ImageMatch(boolean available, double rawScore, Double phash, Double color) {
+        static ImageMatch neutral() {
+            return new ImageMatch(false, MatchScoring.NEUTRAL_SCORE, null, null);
+        }
+
+        double score() {
+            return MatchScoring.round4(rawScore);
+        }
+
+        Map<String, Object> toDetail() {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("available", available);
+            map.put("score", score());
+            map.put("phash", phash == null ? null : MatchScoring.round4(phash));
+            map.put("color", color == null ? null : MatchScoring.round4(color));
+            return map;
+        }
     }
 
     private boolean withinWindow(LocalDateTime lostTime, LocalDateTime foundTime) {
@@ -205,69 +251,26 @@ public class MatchService {
         }
         Location a = locations.get(lostLocationId);
         Location b = locations.get(foundLocationId);
-        if (a == null || b == null || a.getLatitude() == null || b.getLatitude() == null) {
+        if (a == null || b == null || a.getLatitude() == null || a.getLongitude() == null
+                || b.getLatitude() == null || b.getLongitude() == null) {
             return true;
         }
-        return haversine(a.getLatitude(), a.getLongitude(), b.getLatitude(), b.getLongitude()) <= maxDistanceMeters;
-    }
-
-    private double timeScore(LocalDateTime lostTime, LocalDateTime foundTime) {
-        if (lostTime == null || foundTime == null) {
-            return 0.5;
-        }
-        double hours = Math.abs(Duration.between(lostTime, foundTime).toMinutes()) / 60.0;
-        return Math.exp(-hours / 72.0);
+        return MatchScoring.haversine(a.getLatitude(), a.getLongitude(), b.getLatitude(), b.getLongitude())
+                <= maxDistanceMeters;
     }
 
     private double geoScore(Long lostLocationId, Long foundLocationId, Map<Long, Location> locations) {
         if (lostLocationId == null || foundLocationId == null) {
-            return 0.5;
+            return MatchScoring.NEUTRAL_SCORE;
         }
         Location a = locations.get(lostLocationId);
         Location b = locations.get(foundLocationId);
-        if (a == null || b == null || a.getLatitude() == null || b.getLatitude() == null) {
-            return 0.5;
+        if (a == null || b == null || a.getLatitude() == null || a.getLongitude() == null
+                || b.getLatitude() == null || b.getLongitude() == null) {
+            return MatchScoring.NEUTRAL_SCORE;
         }
-        double distance = haversine(a.getLatitude(), a.getLongitude(), b.getLatitude(), b.getLongitude());
-        return Math.exp(-distance / 500.0);
-    }
-
-    private double haversine(double lat1, double lon1, double lat2, double lon2) {
-        double earth = 6371000;
-        double dLat = Math.toRadians(lat2 - lat1);
-        double dLon = Math.toRadians(lon2 - lon1);
-        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        return earth * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    private Set<String> tokens(String text) {
-        Set<String> result = new HashSet<>();
-        if (text == null) {
-            return result;
-        }
-        String clean = text.replaceAll("[\\p{Punct}\\s]+", "");
-        for (int i = 0; i + 1 < clean.length(); i++) {
-            result.add(clean.substring(i, i + 2));
-        }
-        for (String word : text.split("[\\s,，。;；、]+")) {
-            if (word.length() >= 2) {
-                result.add(word);
-            }
-        }
-        return result;
-    }
-
-    private double jaccard(Set<String> a, Set<String> b) {
-        if (a.isEmpty() || b.isEmpty()) {
-            return 0;
-        }
-        Set<String> intersection = new HashSet<>(a);
-        intersection.retainAll(b);
-        Set<String> union = new HashSet<>(a);
-        union.addAll(b);
-        return union.isEmpty() ? 0 : (double) intersection.size() / union.size();
+        double distance = MatchScoring.haversine(a.getLatitude(), a.getLongitude(), b.getLatitude(), b.getLongitude());
+        return MatchScoring.round4(MatchScoring.geoScore(distance));
     }
 
     private Map<Long, Location> loadLocations() {
@@ -280,9 +283,5 @@ public class MatchService {
 
     private String nullToEmpty(String value) {
         return value == null ? "" : value;
-    }
-
-    private double round(double value) {
-        return Math.round(value * 10000.0) / 10000.0;
     }
 }

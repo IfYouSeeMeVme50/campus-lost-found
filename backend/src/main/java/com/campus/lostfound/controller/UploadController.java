@@ -55,6 +55,12 @@ public class UploadController {
         result.put("url", "/uploads/" + folder + "/" + name);
         result.put("name", original);
         result.put("size", file.getSize());
+        com.campus.lostfound.service.ImageFeatureUtil.Feature feature =
+                com.campus.lostfound.service.ImageFeatureUtil.extract(dir.resolve(name));
+        if (feature != null) {
+            result.put("phash", feature.phash());
+            result.put("colorFeature", feature.colorFeature());
+        }
         return ApiResponse.ok(result);
     }
 }

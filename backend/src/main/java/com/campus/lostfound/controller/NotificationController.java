@@ -7,9 +7,9 @@ import com.campus.lostfound.entity.Notification;
 import com.campus.lostfound.mapper.NotificationMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -37,7 +37,7 @@ public class NotificationController {
                 .eq(Notification::getIsRead, false)));
     }
 
-    @PatchMapping("/{id}/read")
+    @RequestMapping(value = "/{id}/read", method = {RequestMethod.PATCH, RequestMethod.POST})
     public ApiResponse<Void> read(@PathVariable Long id) {
         Notification notification = notificationMapper.selectById(id);
         if (notification != null && notification.getUserId().equals(CurrentUser.id())) {
@@ -47,7 +47,7 @@ public class NotificationController {
         return ApiResponse.ok();
     }
 
-    @PatchMapping("/read-all")
+    @RequestMapping(value = "/read-all", method = {RequestMethod.PATCH, RequestMethod.POST})
     public ApiResponse<Void> readAll() {
         for (Notification notification : notificationMapper.selectList(Wrappers.<Notification>lambdaQuery()
                 .eq(Notification::getUserId, CurrentUser.id())

@@ -51,6 +51,8 @@ app:
     window-hours: ${MATCH_WINDOW_HOURS:168}
     max-distance-meters: ${MATCH_MAX_DISTANCE:3000}
     top-n: ${MATCH_TOP_N:10}
+  question:
+    lock-minutes: ${QUESTION_LOCK_MINUTES:15}
 
 logging:
   level:

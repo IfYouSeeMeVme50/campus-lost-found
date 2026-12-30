@@ -16,8 +16,11 @@ import com.campus.lostfound.mapper.ItemImageMapper;
 import com.campus.lostfound.mapper.LostItemMapper;
 import com.campus.lostfound.mapper.MatchResultMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -34,6 +37,9 @@ public class ItemService {
     private final ItemImageMapper imageMapper;
     private final MatchResultMapper matchResultMapper;
     private final MatchService matchService;
+
+    @Value("${app.upload.dir:uploads}")
+    private String uploadDir;
 
     public PageResult<LostItem> pageLost(long page, long size, String keyword, Long categoryId,
                                          String status, Long userId) {
@@ -242,8 +248,28 @@ public class ItemService {
             image.setItemId(itemId);
             image.setUrl(url);
             image.setSortOrder(order++);
+            ImageFeatureUtil.Feature feature = extractFeature(url);
+            if (feature != null) {
+                image.setPhash(feature.phash());
+                image.setColorFeature(feature.colorFeature());
+            }
             imageMapper.insert(image);
         }
+    }
+
+    /**
+     * 仅解析本系统上传目录下的本地图片；外部地址或文件缺失时返回 null，匹配时按中性处理。
+     */
+    private ImageFeatureUtil.Feature extractFeature(String url) {
+        if (url == null || !url.startsWith("/uploads/")) {
+            return null;
+        }
+        Path root = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Path path = root.resolve(url.substring("/uploads/".length())).normalize();
+        if (!path.startsWith(root)) {
+            return null;
+        }
+        return ImageFeatureUtil.extract(path);
     }
 
     private String firstImage(List<String> urls) {

@@ -8,11 +8,11 @@ import com.campus.lostfound.service.ClaimService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -40,7 +40,7 @@ public class ClaimController {
         return ApiResponse.ok(claimService.received(CurrentUser.id(), CurrentUser.isAdmin()));
     }
 
-    @PatchMapping("/{id}/review")
+    @RequestMapping(value = "/{id}/review", method = {RequestMethod.PATCH, RequestMethod.POST})
     public ApiResponse<Map<String, Object>> review(@PathVariable Long id,
                                                    @Valid @RequestBody Dtos.ReviewReq req) {
         return ApiResponse.ok(claimService.review(id, CurrentUser.id(), req));
