@@ -45,7 +45,15 @@
 
     <view class="claim-box" v-if="showClaim">
       <textarea v-model="claimMessage" class="textarea" placeholder="描述物品隐藏特征，帮助对方确认" />
-      <button class="claim" @click="submitClaim">提交认领申请</button>
+      <view class="evidence-title">凭证材料（可选，最多 3 张）</view>
+      <view class="evidence-row">
+        <view v-for="(img, index) in claimEvidence" :key="img" class="evidence-item">
+          <image :src="imageUrl(img)" mode="aspectFill" class="evidence-img" @click="previewEvidence(index)" />
+          <text class="evidence-remove" @click="removeEvidence(index)">×</text>
+        </view>
+        <view v-if="claimEvidence.length < 3" class="evidence-add" @click="chooseEvidence">+</view>
+      </view>
+      <button class="claim" :disabled="claimSubmitting" @click="submitClaim">{{ claimSubmitting ? '提交中...' : '提交认领申请' }}</button>
     </view>
     <button v-else-if="canClaim" class="claim" @click="openClaim">发起认领</button>
     <button v-else-if="!hasToken" class="claim ghost" @click="goLogin">登录后发起认领</button>
@@ -57,7 +65,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { claimApi, itemApi, questionApi } from '../../utils/request'
+import { claimApi, imageUrl, itemApi, questionApi, uploadImage } from '../../utils/request'
 
 const type = ref('lost')
 const item = ref(null)
@@ -68,6 +76,8 @@ const token = ref('')
 const currentUserId = ref(null)
 const showClaim = ref(false)
 const claimMessage = ref('')
+const claimEvidence = ref([])
+const claimSubmitting = ref(false)
 
 function remain(q) {
   return q.remainingAttempts == null ? q.maxAttempts : q.remainingAttempts
@@ -145,7 +155,43 @@ function openClaim() {
     goLogin()
     return
   }
+  claimEvidence.value = []
   showClaim.value = true
+}
+
+function chooseEvidence() {
+  uni.chooseImage({
+    count: 3 - claimEvidence.value.length,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: async (res) => {
+      const files = res.tempFilePaths || []
+      for (const filePath of files) {
+        if (claimEvidence.value.length >= 3) break
+        try {
+          uni.showLoading({ title: '上传中...' })
+          const data = await uploadImage(filePath)
+          if (data && data.url) {
+            claimEvidence.value.push(data.url)
+          }
+        } catch (e) {
+          // request 已提示
+          break
+        } finally {
+          uni.hideLoading()
+        }
+      }
+    }
+  })
+}
+
+function removeEvidence(index) {
+  claimEvidence.value.splice(index, 1)
+}
+
+function previewEvidence(index) {
+  const urls = claimEvidence.value.map(imageUrl)
+  uni.previewImage({ urls, current: urls[index] })
 }
 
 async function submitClaim() {
@@ -153,12 +199,22 @@ async function submitClaim() {
     uni.showToast({ title: '请填写认领说明', icon: 'none' })
     return
   }
-  await claimApi.create({
-    foundItemId: item.value.id,
-    message: claimMessage.value.trim()
-  })
-  uni.showToast({ title: '认领申请已提交', icon: 'success' })
-  showClaim.value = false
+  if (claimSubmitting.value) return
+  claimSubmitting.value = true
+  try {
+    await claimApi.create({
+      foundItemId: item.value.id,
+      message: claimMessage.value.trim(),
+      evidenceImages: claimEvidence.value
+    })
+    uni.showToast({ title: '认领申请已提交', icon: 'success' })
+    showClaim.value = false
+    claimEvidence.value = []
+  } catch (e) {
+    // request 已统一提示
+  } finally {
+    claimSubmitting.value = false
+  }
 }
 
 async function load(id) {
@@ -317,6 +373,52 @@ onLoad((options) => {
   padding: 18rpx;
   font-size: 25rpx;
   box-sizing: border-box;
+}
+.evidence-title {
+  margin-top: 18rpx;
+  font-size: 23rpx;
+  color: #6b7280;
+}
+.evidence-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 12rpx;
+}
+.evidence-item {
+  position: relative;
+  width: 120rpx;
+  height: 120rpx;
+}
+.evidence-img {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 14rpx;
+  background: #f1f5f9;
+}
+.evidence-remove {
+  position: absolute;
+  top: -12rpx;
+  right: -12rpx;
+  width: 36rpx;
+  height: 36rpx;
+  line-height: 32rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #fff;
+  font-size: 26rpx;
+}
+.evidence-add {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 14rpx;
+  border: 2rpx dashed #cbd5e1;
+  color: #94a3b8;
+  font-size: 52rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .question {
   background: #fff;

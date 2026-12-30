@@ -25,6 +25,16 @@
           <text v-else>拾得者审核中，请耐心等待</text>
         </view>
         <view class="message">{{ row.claim.message || '未填写认领说明' }}</view>
+        <view v-if="row.evidence && row.evidence.length" class="evidence">
+          <image
+            v-for="(img, index) in row.evidence"
+            :key="img"
+            :src="imageUrl(img)"
+            mode="aspectFill"
+            class="evidence-img"
+            @click="previewEvidence(row.evidence, index)"
+          />
+        </view>
 
         <view v-if="tab === 'received' && row.claim.status === 'PENDING'" class="actions">
           <button class="btn reject" @click="review(row, 'REJECTED')">驳回</button>
@@ -61,7 +71,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { appointmentApi, claimApi } from '../../utils/request'
+import { appointmentApi, claimApi, imageUrl } from '../../utils/request'
 
 const hasToken = ref(false)
 const tab = ref('mine')
@@ -113,6 +123,11 @@ function goItem(row) {
 
 function switchTab(value) {
   tab.value = value
+}
+
+function previewEvidence(urls, index) {
+  const full = urls.map(imageUrl)
+  uni.previewImage({ urls: full, current: full[index] })
 }
 
 function hasAppointment(claimId) {
@@ -262,6 +277,18 @@ onShow(() => {
   border-radius: 14rpx;
   padding: 16rpx;
   line-height: 1.6;
+}
+.evidence {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 14rpx;
+  flex-wrap: wrap;
+}
+.evidence-img {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 14rpx;
+  background: #f1f5f9;
 }
 .actions {
   display: flex;

@@ -43,6 +43,22 @@
             <el-table-column label="说明" show-overflow-tooltip>
               <template #default="{ row }">{{ row.claim.message }}</template>
             </el-table-column>
+            <el-table-column label="凭证" width="130">
+              <template #default="{ row }">
+                <div v-if="row.evidence && row.evidence.length" style="display: flex; gap: 4px">
+                  <el-image
+                    v-for="(img, i) in row.evidence"
+                    :key="img"
+                    :src="img"
+                    :preview-src-list="row.evidence"
+                    :initial-index="i"
+                    fit="cover"
+                    style="width: 34px; height: 34px; border-radius: 6px"
+                  />
+                </div>
+                <span v-else style="color: #cbd5e1">无</span>
+              </template>
+            </el-table-column>
             <el-table-column label="状态" width="100">
               <template #default="{ row }">
                 <el-tag size="small" :type="statusType(row.claim.status)">{{ row.claim.status }}</el-tag>

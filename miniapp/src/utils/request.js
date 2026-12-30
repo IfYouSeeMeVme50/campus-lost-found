@@ -34,6 +34,36 @@ export function request(options) {
   })
 }
 
+export function uploadImage(filePath) {
+  return new Promise((resolve, reject) => {
+    const token = uni.getStorageSync('token')
+    uni.uploadFile({
+      url: BASE_URL + '/upload',
+      filePath,
+      name: 'file',
+      header: token ? { Authorization: 'Bearer ' + token } : {},
+      success(res) {
+        let body = {}
+        try {
+          body = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
+        } catch (e) {
+          body = {}
+        }
+        if (body && body.code === 0) {
+          resolve(body.data)
+        } else {
+          uni.showToast({ title: (body && body.message) || '图片上传失败', icon: 'none' })
+          reject(body)
+        }
+      },
+      fail(err) {
+        uni.showToast({ title: '图片上传失败，请检查网络', icon: 'none' })
+        reject(err)
+      }
+    })
+  })
+}
+
 export const authApi = {
   login: (data) => request({ url: '/auth/login', method: 'POST', data }),
   me: () => request({ url: '/auth/me' })

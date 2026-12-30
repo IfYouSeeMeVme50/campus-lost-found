@@ -139,6 +139,36 @@
             placeholder="描述物品隐藏特征或回答验证问题，帮助对方确认"
           />
         </el-form-item>
+        <el-form-item label="凭证材料（可选，最多 3 张，单张不超过 5MB）">
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
+            <div v-for="(img, index) in claimEvidence" :key="img" style="position: relative">
+              <img :src="img" style="width: 76px; height: 76px; object-fit: cover; border-radius: 10px; border: 1px solid #e5e7eb" />
+              <el-button
+                circle
+                size="small"
+                type="danger"
+                style="position: absolute; top: -8px; right: -8px"
+                @click="claimEvidence.splice(index, 1)"
+              >
+                ×
+              </el-button>
+            </div>
+            <el-upload
+              v-if="claimEvidence.length < 3"
+              :show-file-list="false"
+              :http-request="handleEvidenceUpload"
+              accept="image/*"
+              multiple
+            >
+              <div style="width: 76px; height: 76px; border: 1px dashed #cbd5e1; border-radius: 10px; display: grid; place-items: center; color: #94a3b8; cursor: pointer">
+                <el-icon :size="20"><Plus /></el-icon>
+              </div>
+            </el-upload>
+          </div>
+          <div style="font-size: 12px; color: #9ca3af; margin-top: 6px">
+            可上传购买凭证、物品细节照片或能证明归属的材料，仅审核双方可见。
+          </div>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="claimDialog = false">取消</el-button>
@@ -193,7 +223,8 @@ import {
   foundApi,
   lostApi,
   questionApi,
-  reportApi
+  reportApi,
+  uploadApi
 } from '../api'
 import { useAuthStore } from '../store/auth'
 
@@ -216,6 +247,7 @@ const claimDialog = ref(false)
 const questionDialog = ref(false)
 const reportDialog = ref(false)
 const myLost = ref<any[]>([])
+const claimEvidence = ref<string[]>([])
 const claimForm = reactive({ lostItemId: undefined as any, message: '' })
 const questionForm = reactive({ question: '', answer: '' })
 const reportForm = reactive({ reason: '虚假信息', detail: '' })
@@ -300,6 +332,7 @@ async function openClaim() {
   }
   claimForm.message = ''
   claimForm.lostItemId = undefined
+  claimEvidence.value = []
   try {
     const data: any = await lostApi.mine({ page: 1, size: 50 })
     myLost.value = data.records || []
@@ -309,13 +342,27 @@ async function openClaim() {
   claimDialog.value = true
 }
 
+async function handleEvidenceUpload(options: any) {
+  try {
+    const data: any = await uploadApi.upload(options.file)
+    if (claimEvidence.value.length >= 3) {
+      ElMessage.warning('最多上传 3 张凭证图片')
+      return
+    }
+    claimEvidence.value.push(data.url)
+  } catch {
+    // 上传错误已由请求拦截器提示
+  }
+}
+
 async function submitClaim() {
   submitting.value = true
   try {
     await claimApi.create({
       foundItemId: Number(props.id),
       lostItemId: claimForm.lostItemId || null,
-      message: claimForm.message
+      message: claimForm.message,
+      evidenceImages: claimEvidence.value
     })
     ElMessage.success('认领申请已提交，等待拾得者审核')
     claimDialog.value = false
