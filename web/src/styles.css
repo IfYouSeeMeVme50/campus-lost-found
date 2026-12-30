@@ -300,8 +300,9 @@ a {
 }
 
 .item-cover {
-  height: 150px;
-  background: linear-gradient(135deg, #dbeafe, #ccfbf1);
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  background: linear-gradient(135deg, #eef4ff, #e8fbf7);
   display: grid;
   place-items: center;
   color: #2563eb;
@@ -312,9 +313,12 @@ a {
 }
 
 .item-cover img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 8px;
+  box-sizing: border-box;
 }
 
 .item-body {
@@ -387,9 +391,9 @@ a {
 }
 
 .detail-cover {
-  height: 340px;
+  min-height: 340px;
   border-radius: var(--radius);
-  background: linear-gradient(135deg, #dbeafe, #ccfbf1);
+  background: linear-gradient(135deg, #eef4ff, #e8fbf7);
   display: grid;
   place-items: center;
   font-size: 64px;
@@ -398,11 +402,29 @@ a {
   overflow: hidden;
 }
 
+.detail-cover > .el-carousel {
+  width: 100%;
+  justify-self: stretch;
+}
+
+.detail-cover .el-carousel__container {
+  height: 340px;
+}
+
+.detail-cover .el-carousel__item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
 .detail-cover img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #0f172a;
+  background: transparent;
 }
 
 .detail-title {
