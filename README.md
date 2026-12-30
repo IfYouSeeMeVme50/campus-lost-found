@@ -9,14 +9,14 @@
 
 ## 当前进度（功能数据更新于 2026-12-30，交接文档更新于 2026-12-30）
 
-**总体完成度 75%**（模块加权 75.10%）。2026-12-30 按本人要求恢复功能开发，技术栈仍为本地 Docker Compose + MySQL 8 + `uploads/`，不做公网预览与云数据库。已具备：
+**总体完成度 77%**（模块加权 76.70%）。2026-12-30 按本人要求恢复功能开发，技术栈仍为本地 Docker Compose + MySQL 8 + `uploads/`，不做公网预览与云数据库。已具备：
 
 - 可运行全栈框架：Spring Boot 3 + MyBatis-Plus + JWT + H2/MySQL
-- 18 张数据表（新增 `question_attempts` 验证审计表）与演示数据（管理员、学生、失物/拾得样本、匹配结果、认领申请）
-- 核心 API：认证、物品发布/检索、图像上传、时空筛选、多因素匹配（含 pHash 与颜色直方图）、认领审核、预约交接、私密线索失败锁定、消息通知、举报争议、后台统计
-- Web 端：首页数据看板、失物/拾得列表、详情与匹配解释、发布、个人中心、消息、管理后台、进度看板
-- 移动端：uni-app（Vue3）认领审核、私密验证、消息通知、预约交接页面，可构建 H5 与微信小程序
-- 质量：26 个 JUnit 5 单元测试通过（匹配评分、Haversine、图像特征、认领状态机、问题锁定）
+- 19 张数据表（新增 `question_attempts` 验证审计表、`claim_attachments` 认领凭证表）与演示数据（管理员、学生、失物/拾得样本、匹配结果、认领申请）
+- 核心 API：认证、物品发布/检索、图像上传、时空筛选、多因素匹配（含 pHash 与颜色直方图）、认领凭证与审核边界、预约交接状态机、私密线索失败锁定、消息通知、举报争议、后台统计
+- Web 端：首页数据看板、失物/拾得列表、详情与匹配解释、发布、个人中心（凭证上传/审核预览）、消息、管理后台、进度看板
+- 移动端：uni-app（Vue3）认领审核、凭证上传与预览、私密验证、消息通知、预约交接页面，可构建 H5 与微信小程序
+- 质量：40 个 JUnit 5 单元测试与 `scripts/e2e-regression.ps1` 40 项 API 端到端回归通过（匹配评分、Haversine、图像特征、问题锁定、认领/预约交接状态机）
 - 部署：Docker Compose 本地一键启动（验收环境）、GitHub Actions 构建检查、Windows 一键拉取脚本
 
 ## 技术栈
@@ -34,11 +34,11 @@
 
 ```
 campus-lost-found/
-├─ backend/            Spring Boot 3 后端（17 表、JWT、匹配算法）
+├─ backend/            Spring Boot 3 后端（19 表、JWT、匹配算法）
 ├─ web/                Vue3 学生端 + 管理端 + 进度看板
 ├─ miniapp/            uni-app 微信小程序 / H5
 ├─ deploy/             docker-compose.yml
-├─ scripts/            pull.ps1 / start.ps1 / pull.sh
+├─ scripts/            pull.ps1 / start.ps1 / pull.sh / e2e-regression.ps1
 ├─ docs/               项目计划、技术方案、进度看板、学院模板
 └─ .github/workflows/  CI 构建检查
 ```
