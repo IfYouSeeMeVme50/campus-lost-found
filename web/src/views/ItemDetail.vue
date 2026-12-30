@@ -49,10 +49,18 @@
             通过物品隐藏特征提问，答案仅做哈希校验，不对外展示。
           </p>
           <div v-for="q in questions" :key="q.id" style="margin-bottom: 16px">
-            <div style="font-size: 14px; font-weight: 600; margin-bottom: 8px">{{ q.question }}</div>
+            <div style="font-size: 14px; font-weight: 600; margin-bottom: 8px">
+              {{ q.question }}
+              <span v-if="q.locked" style="color: #dc2626; font-weight: 400; font-size: 12px; margin-left: 8px">
+                已锁定{{ q.lockedUntil ? '，' + String(q.lockedUntil).replace('T', ' ').slice(11, 16) + ' 后解锁' : '' }}
+              </span>
+              <span v-else style="color: #6b7280; font-weight: 400; font-size: 12px; margin-left: 8px">
+                剩余 {{ q.remainingAttempts ?? q.maxAttempts }} 次
+              </span>
+            </div>
             <div style="display: flex; gap: 10px; max-width: 440px">
-              <el-input v-model="answers[q.id]" placeholder="输入你的答案" @keyup.enter="verify(q)" />
-              <el-button @click="verify(q)">验证</el-button>
+              <el-input v-model="answers[q.id]" :disabled="q.locked" placeholder="输入你的答案" @keyup.enter="verify(q)" />
+              <el-button :disabled="q.locked" @click="verify(q)">验证</el-button>
             </div>
           </div>
           <el-alert
@@ -324,10 +332,15 @@ async function verify(question: any) {
     return
   }
   const result: any = await questionApi.answer(question.id, answer)
+  question.remainingAttempts = result.remainingAttempts
+  question.locked = result.locked
+  question.lockedUntil = result.lockedUntil
   if (result.correct) {
     ElMessage.success('验证通过，请继续提交认领申请')
+  } else if (result.locked) {
+    ElMessage.error(result.message || '验证已锁定，请稍后再试')
   } else {
-    ElMessage.error('答案不正确，请再试一次')
+    ElMessage.error(result.message || '答案不正确，请再试一次')
   }
 }
 

@@ -51,7 +51,34 @@ export const itemApi = {
 }
 
 export const claimApi = {
-  create: (data) => request({ url: '/claims', method: 'POST', data })
+  create: (data) => request({ url: '/claims', method: 'POST', data }),
+  mine: () => request({ url: '/claims/mine' }),
+  received: () => request({ url: '/claims/received' }),
+  review: (id, data) => request({ url: `/claims/${id}/review`, method: 'POST', data })
+}
+
+export const appointmentApi = {
+  create: (data) => request({ url: '/appointments', method: 'POST', data }),
+  mine: () => request({ url: '/appointments/mine' }),
+  handover: (id, code) => request({ url: `/appointments/${id}/handover`, method: 'POST', data: { code } })
+}
+
+export const questionApi = {
+  list: (type, id) => request({ url: `/questions/${type}/${id}` }),
+  answer: (id, answer) => request({ url: `/questions/${id}/answer`, method: 'POST', data: { answer } }),
+  create: (data) => request({ url: '/questions', method: 'POST', data })
+}
+
+export const messageApi = {
+  conversations: () => request({ url: '/messages/conversations' }),
+  withUser: (userId) => request({ url: `/messages/with/${userId}` }),
+  send: (data) => request({ url: '/messages', method: 'POST', data })
+}
+
+export const notificationApi = {
+  mine: () => request({ url: '/notifications/mine' }),
+  read: (id) => request({ url: `/notifications/${id}/read`, method: 'POST' }),
+  readAll: () => request({ url: '/notifications/read-all', method: 'POST' })
 }
 
 export const statApi = {

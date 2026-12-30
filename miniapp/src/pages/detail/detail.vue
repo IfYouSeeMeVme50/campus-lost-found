@@ -25,7 +25,22 @@
         <text class="score">{{ row.scorePercent }}%</text>
       </view>
       <view class="bar"><view class="bar-inner" :style="{ width: row.scorePercent + '%' }"></view></view>
-      <view class="match-sub">类别 {{ pct(row.match.categoryScore) }} · 文本 {{ pct(row.match.textScore) }} · 时间 {{ pct(row.match.timeScore) }} · 地点 {{ pct(row.match.geoScore) }}</view>
+      <view class="match-sub">类别 {{ pct(row.match.categoryScore) }} · 文本 {{ pct(row.match.textScore) }} · 图像 {{ pct(row.match.imageScore) }} · 时间 {{ pct(row.match.timeScore) }} · 地点 {{ pct(row.match.geoScore) }}</view>
+    </view>
+
+    <view class="section-title">私密线索验证</view>
+    <view v-if="!hasToken" class="empty">登录后可回答私密验证问题</view>
+    <view v-else-if="questions.length === 0" class="empty">发布者暂未设置验证问题</view>
+    <view v-for="q in questions" :key="q.id" class="question">
+      <view class="question-head">
+        <text class="question-text">{{ q.question }}</text>
+        <text class="question-state" :class="{ danger: q.locked }">{{ q.locked ? '已锁定' : '剩余 ' + remain(q) + ' 次' }}</text>
+      </view>
+      <view class="question-row">
+        <input v-model="answers[q.id]" class="answer-input" :disabled="q.locked" placeholder="输入你的答案" @confirm="verify(q)" />
+        <button class="verify" :disabled="q.locked" @click="verify(q)">验证</button>
+      </view>
+      <view v-if="q.locked && q.lockedUntil" class="question-tip">锁定至 {{ formatTime(q.lockedUntil) }}，到期后可重新尝试</view>
     </view>
 
     <view class="claim-box" v-if="showClaim">
@@ -34,22 +49,64 @@
     </view>
     <button v-else-if="canClaim" class="claim" @click="openClaim">发起认领</button>
     <button v-else-if="!hasToken" class="claim ghost" @click="goLogin">登录后发起认领</button>
+    <button v-if="hasToken && item.userId !== currentUserId" class="claim ghost" @click="goChat">私信对方</button>
   </view>
   <view v-else class="empty">加载中...</view>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { claimApi, itemApi } from '../../utils/request'
+import { claimApi, itemApi, questionApi } from '../../utils/request'
 
 const type = ref('lost')
 const item = ref(null)
 const matches = ref([])
+const questions = ref([])
+const answers = reactive({})
 const token = ref('')
 const currentUserId = ref(null)
 const showClaim = ref(false)
 const claimMessage = ref('')
+
+function remain(q) {
+  return q.remainingAttempts == null ? q.maxAttempts : q.remainingAttempts
+}
+
+async function verify(q) {
+  const answer = answers[q.id]
+  if (!answer || !String(answer).trim()) {
+    uni.showToast({ title: '请输入答案', icon: 'none' })
+    return
+  }
+  try {
+    const result = await questionApi.answer(q.id, String(answer).trim())
+    q.remainingAttempts = result.remainingAttempts
+    q.locked = result.locked
+    q.lockedUntil = result.lockedUntil
+    if (result.correct) {
+      answers[q.id] = ''
+      uni.showToast({ title: '验证通过', icon: 'success' })
+    } else {
+      uni.showToast({ title: result.message || '答案不正确', icon: 'none' })
+    }
+  } catch (e) {
+    // 锁定等业务错误已由 request 统一提示
+  }
+}
+
+async function loadQuestions() {
+  if (!token.value) {
+    questions.value = []
+    return
+  }
+  try {
+    const list = await questionApi.list(type.value === 'lost' ? 'LOST' : 'FOUND', item.value.id)
+    questions.value = Array.isArray(list) ? list : []
+  } catch (e) {
+    questions.value = []
+  }
+}
 
 const isLost = computed(() => type.value === 'lost')
 const hasToken = computed(() => !!token.value)
@@ -74,6 +131,13 @@ function goCounterpart(id) {
 
 function goLogin() {
   uni.navigateTo({ url: '/pages/login/login' })
+}
+
+function goChat() {
+  if (!item.value) return
+  uni.navigateTo({
+    url: `/pages/messages/messages?userId=${item.value.userId}&nickname=${encodeURIComponent(item.value.nickname || '')}`
+  })
 }
 
 function openClaim() {
@@ -101,6 +165,7 @@ async function load(id) {
   const data = await itemApi.detail(type.value, id)
   item.value = data.item
   matches.value = data.matches || []
+  await loadQuestions()
 }
 
 onLoad((options) => {
@@ -252,5 +317,64 @@ onLoad((options) => {
   padding: 18rpx;
   font-size: 25rpx;
   box-sizing: border-box;
+}
+.question {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+}
+.question-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16rpx;
+}
+.question-text {
+  font-size: 27rpx;
+  font-weight: 600;
+  flex: 1;
+  line-height: 1.5;
+}
+.question-state {
+  font-size: 22rpx;
+  color: #0f766e;
+  flex-shrink: 0;
+}
+.question-state.danger {
+  color: #dc2626;
+}
+.question-row {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 18rpx;
+  align-items: center;
+}
+.answer-input {
+  flex: 1;
+  height: 68rpx;
+  background: #f8fafc;
+  border-radius: 14rpx;
+  padding: 0 20rpx;
+  font-size: 25rpx;
+}
+.verify {
+  margin: 0;
+  width: 140rpx;
+  height: 68rpx;
+  line-height: 68rpx;
+  font-size: 25rpx;
+  border-radius: 999rpx;
+  background: #2563eb;
+  color: #fff;
+  padding: 0;
+}
+.verify[disabled] {
+  opacity: 0.45;
+}
+.question-tip {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  color: #dc2626;
 }
 </style>

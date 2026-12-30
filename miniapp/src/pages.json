@@ -23,6 +23,14 @@
     {
       "path": "pages/login/login",
       "style": { "navigationBarTitleText": "登录" }
+    },
+    {
+      "path": "pages/claims/claims",
+      "style": { "navigationBarTitleText": "我的认领" }
+    },
+    {
+      "path": "pages/messages/messages",
+      "style": { "navigationBarTitleText": "消息中心" }
     }
   ],
   "globalStyle": {

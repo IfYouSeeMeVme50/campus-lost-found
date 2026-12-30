@@ -45,6 +45,22 @@
         </view>
         <text class="arrow">›</text>
       </view>
+      <view class="entry" @click="goAuthPage('/pages/claims/claims')">
+        <view class="entry-icon blue">领</view>
+        <view class="entry-body">
+          <view class="entry-title">我的认领</view>
+          <view class="entry-sub">查看申请、审核与交接预约</view>
+        </view>
+        <text class="arrow">›</text>
+      </view>
+      <view class="entry" @click="goAuthPage('/pages/messages/messages')">
+        <view class="entry-icon teal">信</view>
+        <view class="entry-body">
+          <view class="entry-title">消息中心</view>
+          <view class="entry-sub">站内私信与系统通知</view>
+        </view>
+        <text class="arrow">›</text>
+      </view>
       <view class="entry" @click="goProgress">
         <view class="entry-icon amber">进</view>
         <view class="entry-body">
@@ -111,6 +127,14 @@ function goPublish(type) {
 
 function goProgress() {
   uni.navigateTo({ url: '/pages/progress/progress' })
+}
+
+function goAuthPage(url) {
+  if (!uni.getStorageSync('token')) {
+    uni.navigateTo({ url: '/pages/login/login' })
+    return
+  }
+  uni.navigateTo({ url })
 }
 
 async function load() {
